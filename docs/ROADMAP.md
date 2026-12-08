@@ -5,6 +5,9 @@
 - [x] Create repository and document project goals
 - [x] Define strict read-only boundary for production ACTIN database
 - [x] Record initial architecture and delivery phases
+- [x] Create initial workbook mapping and inspection checklist (details still require opening sample files)
+- [x] Draft manual-entry persistence, audit, and concurrency model
+- [x] Draft spreadsheet-like report UI and export behavior
 - [ ] Inspect and document the sample workbooks in detail (sheet names, ranges, formulas, styles, validations, hidden content)
 - [ ] Agree on the precise manual-entry fields and edit permissions
 - [ ] Confirm authentication and internal hosting requirements
