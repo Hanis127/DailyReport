@@ -28,7 +28,7 @@ The exact frontend and deployment choices will be finalized in the architecture 
 
 ## Development status
 
-The API skeleton, approved stored-procedure-only MES reader, manual-entry contracts, validation, and initial unit tests are in place. GitHub Actions CI is configured to build the API and run tests on pushes and pull requests. The app-owned database implementation, authenticated save endpoints, browser UI, and Excel export are not implemented yet. See [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/MES-READ-ADAPTER.md`](docs/MES-READ-ADAPTER.md), and [`docs/MANUAL-ENTRY-CONTRACT.md`](docs/MANUAL-ENTRY-CONTRACT.md).
+The API skeleton, approved stored-procedure-only MES reader, manual-entry contracts, validation, and initial unit tests are in place. GitHub Actions CI is configured to build the API and run tests on pushes and pull requests. An initial SQL schema and transactional app-database manual-entry store (revision checking + atomic audit snapshot) are now implemented. Authenticated save endpoints, store integration tests, browser UI, and Excel export are still pending. See [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/MES-READ-ADAPTER.md`](docs/MES-READ-ADAPTER.md), and [`docs/MANUAL-ENTRY-CONTRACT.md`](docs/MANUAL-ENTRY-CONTRACT.md).
 
 ## Security
 
