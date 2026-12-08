@@ -18,6 +18,8 @@
 
 - [x] Create initial ASP.NET Core API project skeleton
 - [x] Define typed report DTO for expected `dbo.DailyOeeReport` output
+- [x] Define app-owned manual-entry request/record, audit snapshot, and optimistic revision store contract
+- [x] Add pure validation for manual entry fields with unit tests
 - [x] Define app-owned manual-entry record and revision metadata
 - [x] Create automated test projects
 - [x] Add unit tests for MES procedure allowlist and configuration validation
