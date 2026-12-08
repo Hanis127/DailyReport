@@ -1,14 +1,25 @@
+using DailyReport.Api.Data;
+using Microsoft.Extensions.Options;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.Services.Configure<MesReportOptions>(
+    builder.Configuration.GetSection(MesReportOptions.SectionName));
+builder.Services.AddScoped<IMesReportReader, SqlMesReportReader>();
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
 app.MapHealthChecks("/health");
 
-app.MapGet("/api/reports/{year:int}/{month:int}", (int year, int month) =>
+app.MapGet("/api/reports/{year:int}/{month:int}", async (
+    int year,
+    int month,
+    IOptions<MesReportOptions> options,
+    IMesReportReader reportReader,
+    CancellationToken cancellationToken) =>
 {
     if (year is < 2000 or > 2100 || month is < 1 or > 12)
     {
@@ -18,12 +29,16 @@ app.MapGet("/api/reports/{year:int}/{month:int}", (int year, int month) =>
         });
     }
 
-    // Data integration is intentionally not wired until the source workbook
-    // and stored-procedure output are fully validated.
-    return Results.Problem(
-        title: "Report data source not configured",
-        detail: "The read-only ACTIN adapter has not been configured yet.",
-        statusCode: StatusCodes.Status503ServiceUnavailable);
+    if (!options.Value.IsValid(out var configurationError))
+    {
+        return Results.Problem(
+            title: "Report data source not configured",
+            detail: configurationError,
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    var rows = await reportReader.ReadMonthAsync(year, month, cancellationToken);
+    return Results.Ok(rows);
 });
 
 app.Run();
