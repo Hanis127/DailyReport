@@ -21,7 +21,7 @@ public sealed class MesReportOptionsTests
     [Fact]
     public void MissingConnectionStringIsRejected()
     {
-        var options = ValidOptions() with { ConnectionString = string.Empty };
+        var options = new MesReportOptions { ProcedureName = "dbo.DailyOeeReport", CommandTimeoutSeconds = 60 };
 
         Assert.False(options.IsValid(out var error));
         Assert.Contains("not configured", error);
@@ -33,7 +33,7 @@ public sealed class MesReportOptionsTests
     [InlineData("DailyOeeReport")]
     public void AnyProcedureOtherThanExactAllowlistedNameIsRejected(string procedure)
     {
-        var options = ValidOptions() with { ProcedureName = procedure };
+        var options = new MesReportOptions { ConnectionString = "Server=localhost;Database=ACTIN;Integrated Security=true;TrustServerCertificate=true", ProcedureName = procedure, CommandTimeoutSeconds = 60 };
 
         Assert.False(options.IsValid(out var error));
         Assert.Contains("Only dbo.DailyOeeReport", error);
@@ -44,7 +44,7 @@ public sealed class MesReportOptionsTests
     [InlineData(301)]
     public void TimeoutOutsideConfiguredBoundsIsRejected(int timeout)
     {
-        var options = ValidOptions() with { CommandTimeoutSeconds = timeout };
+        var options = new MesReportOptions { ConnectionString = "Server=localhost;Database=ACTIN;Integrated Security=true;TrustServerCertificate=true", ProcedureName = "dbo.DailyOeeReport", CommandTimeoutSeconds = timeout };
 
         Assert.False(options.IsValid(out var error));
         Assert.Contains("between 1 and 300", error);
