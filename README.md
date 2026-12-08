@@ -1,0 +1,35 @@
+# DailyReport
+
+Internal web application to replace the Excel-based MES Daily Report workflow.
+
+## Goals
+
+- Preserve the familiar Excel report structure, column order, work-center ordering, targets, KPIs, and manual-entry workflow.
+- Allow multiple users to view and edit the report concurrently from a browser.
+- Save changes centrally with autosave, conflict handling, and an audit trail.
+- Keep production MES data sourced from the existing SQL Server reporting procedure.
+- Export a report to Excel with a layout close to the current workbook.
+
+## Non-negotiable data boundary
+
+The production `ACTIN` database on `DBCZMC01` is **read-only for this application**. The app must only read data exposed by the approved reporting procedure (`dbo.DailyOeeReport`). It must never insert, update, delete, or otherwise mutate production MES data. Manual entries and app-specific changes belong in a separate application-owned database.
+
+Production access must use a dedicated least-privilege SQL identity. Do not store credentials in source control, frontend code, logs, or configuration committed to the repository.
+
+## Proposed technology
+
+- ASP.NET Core backend (C#)
+- Browser frontend with an Excel-like report grid
+- SQL Server: separate application database for manual entries, users, revisions, and audit history
+- SignalR for live updates to other connected users
+- Server-side Excel export
+
+The exact frontend and deployment choices will be finalized in the architecture notes before implementation.
+
+## Development status
+
+Project foundation and requirements documentation are being established first. See [`docs/ROADMAP.md`](docs/ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Security
+
+Never commit database passwords, connection strings containing secrets, exported production data, or sensitive workbook contents. Use environment variables or deployment-managed secret storage for configuration.
