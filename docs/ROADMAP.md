@@ -24,7 +24,7 @@
 - [x] Create automated test projects
 - [x] Add unit tests for MES procedure allowlist and configuration validation
 - [x] Implement parameterized stored-procedure read adapter with read-only connection configuration
-- [ ] Add app-owned persistence for manual values, revisions, and audit history
+- [x] Define initial app-owned SQL schema for manual values, revisions, and audit history (transactional store implementation still pending)
 - [ ] Add validation, authorization, and optimistic concurrency
 - [ ] Add tests proving MES adapter only invokes the approved read procedure
 
