@@ -19,7 +19,8 @@
 - [x] Create initial ASP.NET Core API project skeleton
 - [x] Define typed report DTO for expected `dbo.DailyOeeReport` output
 - [x] Define app-owned manual-entry record and revision metadata
-- [ ] Create automated test projects
+- [x] Create automated test projects
+- [x] Add unit tests for MES procedure allowlist and configuration validation
 - [x] Implement parameterized stored-procedure read adapter with read-only connection configuration
 - [ ] Add app-owned persistence for manual values, revisions, and audit history
 - [ ] Add validation, authorization, and optimistic concurrency
