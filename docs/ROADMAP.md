@@ -14,8 +14,9 @@
 
 ## M1 — Backend and data contract
 
-- [ ] Create ASP.NET Core solution and automated test projects
-- [ ] Define typed report DTOs matching `dbo.DailyOeeReport` output
+- [x] Create initial ASP.NET Core API project skeleton
+- [x] Define typed report DTO for expected `dbo.DailyOeeReport` output
+- [ ] Create automated test projects
 - [ ] Implement parameterized stored-procedure read adapter with read-only connection configuration
 - [ ] Add app-owned persistence for manual values, revisions, and audit history
 - [ ] Add validation, authorization, and optimistic concurrency
