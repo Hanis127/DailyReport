@@ -1,0 +1,35 @@
+name: .NET CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore API
+        run: dotnet restore src/DailyReport.Api/DailyReport.Api.csproj
+
+      - name: Build API
+        run: dotnet build src/DailyReport.Api/DailyReport.Api.csproj --configuration Release --no-restore
+
+      - name: Restore tests
+        run: dotnet restore tests/DailyReport.Api.Tests/DailyReport.Api.Tests.csproj
+
+      - name: Run unit tests
+        run: dotnet test tests/DailyReport.Api.Tests/DailyReport.Api.Tests.csproj --configuration Release --no-restore
