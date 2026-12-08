@@ -8,6 +8,7 @@ builder.Services.AddHealthChecks();
 builder.Services.Configure<MesReportOptions>(
     builder.Configuration.GetSection(MesReportOptions.SectionName));
 builder.Services.AddScoped<IMesReportReader, SqlMesReportReader>();
+builder.Services.AddScoped<IManualEntryStore, SqlManualEntryStore>();
 
 var app = builder.Build();
 
