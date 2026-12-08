@@ -20,7 +20,7 @@
 - [x] Define typed report DTO for expected `dbo.DailyOeeReport` output
 - [x] Define app-owned manual-entry record and revision metadata
 - [ ] Create automated test projects
-- [ ] Implement parameterized stored-procedure read adapter with read-only connection configuration
+- [x] Implement parameterized stored-procedure read adapter with read-only connection configuration
 - [ ] Add app-owned persistence for manual values, revisions, and audit history
 - [ ] Add validation, authorization, and optimistic concurrency
 - [ ] Add tests proving MES adapter only invokes the approved read procedure
