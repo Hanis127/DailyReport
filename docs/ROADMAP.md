@@ -5,17 +5,20 @@
 - [x] Create repository and document project goals
 - [x] Define strict read-only boundary for production ACTIN database
 - [x] Record initial architecture and delivery phases
-- [x] Create initial workbook mapping and inspection checklist (details still require opening sample files)
+- [x] Create initial workbook mapping and inspection checklist
+- [x] Inspect uploaded March 2026 sample workbooks and document initial sheet/formula structure
 - [x] Draft manual-entry persistence, audit, and concurrency model
 - [x] Draft spreadsheet-like report UI and export behavior
-- [ ] Inspect and document the sample workbooks in detail (sheet names, ranges, formulas, styles, validations, hidden content)
-- [ ] Agree on the precise manual-entry fields and edit permissions
+- [ ] Inspect workbook VBA, hidden names, external links, and full formula/validation ranges
+- [ ] Confirm filename/date mismatch (report filename February but daily sheets are March)
+- [ ] Agree on exact manual-entry permissions and whether target KPI values can be edited
 - [ ] Confirm authentication and internal hosting requirements
 
 ## M1 — Backend and data contract
 
 - [x] Create initial ASP.NET Core API project skeleton
 - [x] Define typed report DTO for expected `dbo.DailyOeeReport` output
+- [x] Define app-owned manual-entry record and revision metadata
 - [ ] Create automated test projects
 - [ ] Implement parameterized stored-procedure read adapter with read-only connection configuration
 - [ ] Add app-owned persistence for manual values, revisions, and audit history
