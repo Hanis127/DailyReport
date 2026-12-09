@@ -1,5 +1,6 @@
 using DailyReport.Api.Data;
 using ExcelDataReader;
+using ClosedXML.Excel;
 using System.Text;
 using System.Net;
 using Microsoft.Extensions.Options;
@@ -79,13 +80,51 @@ app.MapPost("/api/workbooks/import", async (
                 }
                 rows.Add(cells);
             }
-            sheets.Add(new ImportedWorkbookSheet(reader.Name, rows));
+            sheets.Add(new ImportedWorkbookSheet(reader.Name, rows, Array.Empty<IReadOnlyList<ImportedCellStyle?>>(), Array.Empty<double?>(), null));
         } while (reader.NextResult());
 
         if (sheets.Count == 0)
             return Results.BadRequest(new { error = "The workbook contains no readable worksheets." });
 
-        var workbook = new ImportedWorkbook(Path.GetFileName(fileName), DateTime.UtcNow, sheets);
+        var originalBytes = buffer.ToArray();
+        using (var styleStream = new MemoryStream(originalBytes))
+        using (var styleWorkbook = new XLWorkbook(styleStream))
+        {
+            foreach (var sheet in sheets)
+            {
+                var worksheet = styleWorkbook.Worksheets.FirstOrDefault(item => item.Name == sheet.Name);
+                if (worksheet is null) continue;
+                var rowStyles = new List<IReadOnlyList<ImportedCellStyle?>>();
+                for (var rowIndex = 0; rowIndex < sheet.Rows.Count; rowIndex++)
+                {
+                    var cellStyles = new List<ImportedCellStyle?>();
+                    for (var columnIndex = 0; columnIndex < sheet.Rows[rowIndex].Count; columnIndex++)
+                    {
+                        var cell = worksheet.Cell(rowIndex + 1, columnIndex + 1);
+                        var fill = cell.Style.Fill.BackgroundColor;
+                        var font = cell.Style.Font.FontColor;
+                        static string? Hex(XLColor color) => color.ColorType == XLColorType.Color
+                            ? $"#{color.Color.R:X2}{color.Color.G:X2}{color.Color.B:X2}"
+                            : null;
+                        var background = Hex(fill);
+                        var foreground = Hex(font);
+                        var style = new ImportedCellStyle(
+                            background, foreground, cell.Style.Font.Bold, cell.Style.Font.Italic,
+                            cell.Style.Alignment.Horizontal == XLAlignmentHorizontalValues.Center,
+                            cell.Style.Alignment.WrapText, cell.Style.NumberFormat.Format);
+                        cellStyles.Add(background is null && foreground is null && !style.Bold && !style.Italic && !style.Center && !style.WrapText && string.IsNullOrEmpty(style.NumberFormat)
+                            ? null : style);
+                    }
+                    rowStyles.Add(cellStyles);
+                }
+                var widths = Enumerable.Range(1, Math.Max(1, sheet.Rows.Count == 0 ? 1 : sheet.Rows.Max(row => row.Count)))
+                    .Select(index => (double?)worksheet.Column(index).Width).ToArray();
+                var indexOfSheet = sheets.FindIndex(item => item.Name == sheet.Name);
+                sheets[indexOfSheet] = sheet with { Styles = rowStyles, ColumnWidths = widths };
+            }
+        }
+
+        var workbook = new ImportedWorkbook(Path.GetFileName(fileName), DateTime.UtcNow, sheets, originalBytes);
         workbookStore.Replace(workbook);
         return Results.Ok(new
         {
@@ -99,6 +138,15 @@ app.MapPost("/api/workbooks/import", async (
     {
         return Results.BadRequest(new { error = "The workbook could not be read. Make sure it is a valid Excel file and is not password-protected." });
     }
+});
+
+app.MapGet("/api/workbooks/export-source", (HttpContext context, ImportedWorkbookStore workbookStore) =>
+{
+    if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress ?? IPAddress.None))
+        return Results.Forbid();
+    return workbookStore.Current is { } workbook
+        ? Results.File(workbook.OriginalBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", workbook.FileName)
+        : Results.NotFound();
 });
 
 app.MapGet("/api/workbooks/imported", (ImportedWorkbookStore workbookStore) =>
