@@ -70,6 +70,17 @@ Copy the published output to the server deployment directory, set protected mach
 6. Check logs for errors without logging connection strings, credentials, or sensitive report payloads.
 7. Verify backup/restore and a documented rollback to the previous published build before production release.
 
+## Report input API
+
+The API exposes the following app-database endpoints:
+
+- `GET /api/manual-entries/{date}/{workplace}` — read one manual entry (404 when absent).
+- `PUT /api/manual-entries/{date}/{workplace}` — create/update a manual entry with optimistic revision checking; returns 409 on a revision conflict.
+- `GET /api/cell-notes/{year}/{month}` — list notes for one report month.
+- `PUT /api/cell-notes` — create/update a cell note with optimistic revision checking; returns 409 on a revision conflict.
+
+Because the current web app intentionally has no user authentication, writes are attributed to the shared actor `internal-user`. This is not an individual-user audit identity. Both stores enforce that their connection string targets only the dedicated `DailyReport` database.
+
 ## Current limitations
 
 This document describes the deployment target and configuration. It does not mean SQL Express, the production server, IIS site, or database connectivity have already been configured or tested. Complete those steps with the server/DBA administrator and validate the deployed endpoint before relying on live MES data.
