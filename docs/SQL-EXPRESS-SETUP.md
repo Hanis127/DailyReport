@@ -46,6 +46,8 @@ The IIS application pool runs under the designated domain service account. Windo
 
 Run `database/dailyreport-app-role.sql` in `DailyReport` to create and grant the least-privilege role, then add the IIS service account's database user to `DailyReportAppRole` as shown in the script comments. The account can therefore write to the dedicated application database without gaining any write permission in ACTIN. The two connection strings remain separate and the application rejects ACTIN as the app-database target.
 
+Before configuring the site, set the IIS application pool identity to the existing domain service account that is authorized to execute the MES procedure. Do not leave it as `ApplicationPoolIdentity` if SQL access relies on Windows Integrated Authentication. On the SQL Express instance, a DBA must create a Windows login for that account (in `master`, for example `CREATE LOGIN [DOMAIN\\service-account] FROM WINDOWS;`). Then, in the `DailyReport` database, create its database user (for example `CREATE USER [DOMAIN\\service-account] FOR LOGIN [DOMAIN\\service-account];`) and add that user to `DailyReportAppRole` (`ALTER ROLE [DailyReportAppRole] ADD MEMBER [DOMAIN\\service-account];`). Replace the example principal with the exact existing account name. Do not grant that account any write permissions in `ACTIN`.
+
 If company policy requires different identities for MES and app-database access, the hosting design must be adjusted before deployment; a single IIS worker process using Integrated Security naturally authenticates as its process identity for both connections.
 
 ## Application connection setting
