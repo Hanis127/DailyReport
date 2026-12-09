@@ -27,10 +27,11 @@
 - [x] Implement parameterized stored-procedure read adapter with read-only connection configuration
 - [x] Define app-owned SQL schema for manual values, revisions, and audit history
 - [x] Implement transactional app-database manual entry store with revision checks and atomic audit snapshots
-- [ ] Add validation, authorization, and optimistic concurrency
-- [ ] Add tests proving MES adapter only invokes the approved read procedure
-- [ ] Implement app-owned cell-note persistence, revision checks, and atomic audit history
+- [x] Define cell-note address, record, request, audit contract, and field/text validation
+- [x] Add separate app-database cell-note and audit schema script with explicit ACTIN guardrail
+- [ ] Implement transactional cell-note store with revision checks and atomic audit history
 - [ ] Add authenticated note read/write API and authorization tests
+- [ ] Add tests proving MES adapter only invokes the approved read procedure
 
 ## M2 — Excel-like report UI
 
