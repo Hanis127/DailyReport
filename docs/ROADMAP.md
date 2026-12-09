@@ -30,7 +30,9 @@
 - [x] Define cell-note address, record, request, audit contract, and field/text validation
 - [x] Add separate app-database cell-note and audit schema script with explicit ACTIN guardrail
 - [x] Add unit tests for cell-note address, supported field, text, and revision validation
-- [ ] Implement transactional cell-note store with revision checks and atomic audit history
+- [x] Implement transactional cell-note store with revision checks and atomic audit history
+- [x] Register cell-note store in dependency injection
+- [ ] Expose authenticated note read/write API and authorization tests
 - [ ] Add authenticated note read/write API and authorization tests
 - [ ] Add tests proving MES adapter only invokes the approved read procedure
 
