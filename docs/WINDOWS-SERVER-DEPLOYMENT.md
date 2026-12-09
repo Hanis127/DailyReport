@@ -28,7 +28,7 @@ Configure HTTPS with an internal certificate and require authenticated network a
 
 ## SQL Server Express application database
 
-Install SQL Server 2025 Express locally on the Windows Server. SQL Server 2025 Express supports Windows Server 2019 and is free for production use; current limits are 50 GB per relational database, 4 CPU cores (or one socket, whichever is lower), and 1,410 MB buffer pool memory. These limits are expected to be sufficient for the DailyReport app-owned data. Use a named instance such as `DAILYREPORT`, Windows Authentication, and Database Engine Services only. Keep the SQL instance local to the server; do not open SQL ports to client workstations. See [docs/SQL-EXPRESS-SETUP.md](SQL-EXPRESS-SETUP.md) for installation, schema, permissions, and backup steps.
+SQL Server Express is already installed locally on the Windows Server as the named instance `SQLEXPRESS`. Use that instance with Windows Authentication; do not install a second instance. Confirm the installed SQL Server version and supported OS requirements before production use. Keep the SQL instance local to the server; do not open SQL ports to client workstations. See [docs/SQL-EXPRESS-SETUP.md](SQL-EXPRESS-SETUP.md) for installation, schema, permissions, and backup steps.
 
 ## SQL Server identity and connection
 
@@ -46,7 +46,7 @@ The IIS worker process must run as the identity authorized by the DBA on SQL Ser
 
 The expected MES procedure is fixed in application code/config validation as `dbo.DailyOeeReport`; it receives `@calendar_start` and `@calendar_end` for the selected month. The app must not use ad-hoc SQL against `ACTIN`.
 
-The application database connection is configured separately as `DailyReportDb__ConnectionString` and points to `localhost\\\\DAILYREPORT;Database=DailyReport`. It must never point to `ACTIN`. See [docs/SQL-EXPRESS-SETUP.md](SQL-EXPRESS-SETUP.md) for the exact setting and database grants.
+The application database connection is configured separately as `DailyReportDb__ConnectionString` and points to `localhost\\\\SQLEXPRESS;Database=DailyReport`. It must never point to `ACTIN`. See [docs/SQL-EXPRESS-SETUP.md](SQL-EXPRESS-SETUP.md) for the exact setting and database grants.
 
 ## Publish and deploy
 
