@@ -7,7 +7,7 @@ Use **SQL Server 2025 Express** on the same Windows Server 2019 machine that hos
 SQL Server Express is a free edition suitable for small server applications. Confirm the installed SQL Server version and its supported operating-system requirements on the server before production use. DailyReport's own data (manual values, cell notes, audit history) should be small.
 
 Official Microsoft references:
-- [SQL Server hardware and software requirements](https://learn.microsoft.com/en-us/sql/sql-server/install/hardware-and-software-requirements-for-installing-sql-server-2025?view=sql-server-ver17)
+- [SQL Server hardware and software requirements](https://learn.microsoft.com/en-us/sql/sql-server/install/hardware-and-software-requirements-for-installing-sql-server?view=sql-server-ver17)
 - [SQL Server Express editions and limits](https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-latest?view=sql-server-ver17)
 - [Microsoft SQL Server licensing guidance](https://www.microsoft.com/licensing/guidance/sql)
 
@@ -44,7 +44,7 @@ The IIS application pool runs under the designated domain service account. Windo
 - On `DBCZMC01.ACTIN`: the existing MES account gets only the approved `EXECUTE` permission on `dbo.DailyOeeReport` (plus narrowly scoped reads only if the procedure's ownership chain requires them). No write, DDL, `db_datawriter`, or `db_owner` permissions.
 - On the local `DailyReport` database: map that Windows account to a database user and grant the application permissions only on its own tables. Grant `SELECT, INSERT, UPDATE` on `dbo.ManualEntry` and `dbo.CellNote`; grant `SELECT, INSERT` on `dbo.ManualEntryAudit` and `dbo.CellNoteAudit`. Do not grant audit UPDATE/DELETE.
 
-Run `database/dailyreport-app-role.sql` in `DailyReport` to create and grant the least-privilege role, then add the IIS service account's database user to `DailyReportAppRole` as shown in the script comments. The account can therefore write to the dedicated application database without gaining any write permission in ACTIN. The two connection strings remain separate and the application rejects ACTIN as the app-database target.
+Run `database/dailyreport-app-role.sql` in `DailyReport` to create and grant the least-privilege role, then add the IIS service account's database user to `DailyReportAppRole` as shown in the script comments. The account can therefore write to the dedicated application database without gaining any write permission in ACTIN. The two connection strings remain separate and the application requires the app-database target to be exactly `DailyReport`.
 
 Before configuring the site, set the IIS application pool identity to the existing domain service account that is authorized to execute the MES procedure. Do not leave it as `ApplicationPoolIdentity` if SQL access relies on Windows Integrated Authentication. On the SQL Express instance, a DBA must create a Windows login for that account (in `master`, for example `CREATE LOGIN [DOMAIN\\service-account] FROM WINDOWS;`). Then, in the `DailyReport` database, create its database user (for example `CREATE USER [DOMAIN\\service-account] FOR LOGIN [DOMAIN\\service-account];`) and add that user to `DailyReportAppRole` (`ALTER ROLE [DailyReportAppRole] ADD MEMBER [DOMAIN\\service-account];`). Replace the example principal with the exact existing account name. Do not grant that account any write permissions in `ACTIN`.
 
