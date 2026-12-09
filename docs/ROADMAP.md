@@ -31,9 +31,9 @@
 
 ## M2 — Excel-like report UI
 
-- [ ] Month/day navigation and daily report grid
+- [x] Initial browser UI shell with month selection, day filter, MES report grid, loading/error states, and summary cards\n- [ ] Workbook-parity month/day navigation and daily report grid
 - [ ] Match current column sequence and work-center ordering
-- [ ] Show MES-fed fields as read-only and app-owned manual fields as editable
+- [x] Display initial MES-fed fields as read-only from the approved report API\n- [ ] Show app-owned manual fields as editable after authenticated persistence endpoints exist
 - [ ] Match target/KPI display and workbook formatting conventions
 - [ ] Autosave indicator, validation, and error recovery
 - [ ] Accessible keyboard navigation and practical grid editing
