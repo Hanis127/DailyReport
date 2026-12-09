@@ -45,6 +45,9 @@
           <p id="report-caption" class="muted">Select a month and load the MES data.</p>
         </div>
         <div class="toolbar-controls">
+          <label class="import-control" for="workbook-file">Excel file</label>
+          <input id="workbook-file" class="file-input" type="file" accept=".xlsx,.xlsm,.xls">
+          <button id="import-workbook" class="button-secondary" type="button">Import workbook</button>
           <label for="workplace-search">Find workplace</label>
           <input id="workplace-search" type="search" placeholder="Workplace…" autocomplete="off">
           <button id="refresh-report" class="button-secondary" type="button" disabled>Refresh</button>
@@ -58,6 +61,7 @@
           <tbody id="report-rows"><tr><td class="empty-state" colspan="17">Select a month and load the report.</td></tr></tbody>
         </table>
       </div>
+      <nav id="sheet-tabs" class="sheet-tabs" aria-label="Workbook sheets"><span class="muted">Import an Excel workbook or load MES data.</span></nav>
       <footer class="table-footer">
         <span id="visible-count">0 rows</span>
         <span>Targets and manual-entry columns are placeholders until app-database editing is connected.</span>
