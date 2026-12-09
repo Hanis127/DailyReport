@@ -4,11 +4,18 @@ using ClosedXML.Excel;
 using System.Text;
 using System.Net;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Authentication.Negotiate;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme)
+    .AddNegotiate();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = options.DefaultPolicy;
+});
 builder.Services.Configure<MesReportOptions>(
     builder.Configuration.GetSection(MesReportOptions.SectionName));
 builder.Services.AddScoped<IMesReportReader, SqlMesReportReader>();
@@ -19,9 +26,16 @@ builder.Services.AddSingleton<ImportedWorkbookStore>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
+app.MapGet("/api/session", (HttpContext context) => Results.Ok(new
+{
+    IsAuthenticated = context.User.Identity?.IsAuthenticated == true,
+    UserName = context.User.Identity?.Name
+}));
 app.MapPost("/api/workbooks/import", async (
     HttpRequest request,
     ImportedWorkbookStore workbookStore,
