@@ -1,6 +1,6 @@
 const monthInput = document.querySelector("#report-month");
 const loadButton = document.querySelector("#load-report");
-const refreshButton = document.querySelector("#refresh-report");
+const refreshButton = document.querySelector("#refresh-report");\nconst previousMonthButton = document.querySelector("#previous-month");\nconst nextMonthButton = document.querySelector("#next-month");\nconst workplaceSearch = document.querySelector("#workplace-search");
 const dayFilter = document.querySelector("#day-filter");
 const statusBox = document.querySelector("#report-status");
 const rowsBody = document.querySelector("#report-rows");
@@ -8,10 +8,10 @@ const caption = document.querySelector("#report-caption");
 const visibleCount = document.querySelector("#visible-count");
 let reportRows = [];
 
-monthInput.value = new Date().toISOString().slice(0, 7);
+const now = new Date();\nmonthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 loadButton.addEventListener("click", loadReport);
 refreshButton.addEventListener("click", loadReport);
-dayFilter.addEventListener("change", renderRows);
+dayFilter.addEventListener("change", renderRows);\nworkplaceSearch.addEventListener("input", renderRows);\npreviousMonthButton.addEventListener("click", () => shiftMonth(-1));\nnextMonthButton.addEventListener("click", () => shiftMonth(1));
 monthInput.addEventListener("keydown", event => {
   if (event.key === "Enter") loadReport();
 });
@@ -43,7 +43,7 @@ function dateKey(value) {
   return String(value).slice(0, 10);
 }
 
-async function loadReport() {
+function shiftMonth(delta) {\n  if (!/^\\d{4}-\\d{2}$/.test(monthInput.value)) return;\n  const [year, month] = monthInput.value.split("-").map(Number);\n  const next = new Date(year, month - 1 + delta, 1);\n  monthInput.value = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;\n  loadReport();\n}\n\nasync function loadReport() {
   const selected = monthInput.value;
   if (!/^\d{4}-\d{2}$/.test(selected)) {
     setStatus("Select a valid report month.", true);
@@ -150,5 +150,5 @@ function renderRows() {
       rowsBody.append(tr);
     }
   }
-  visibleCount.textContent = `${filtered.length.toLocaleString()} rows`;
+  visibleCount.textContent = `${filtered.length.toLocaleString()} of ${reportRows.length.toLocaleString()} rows`;
 }
