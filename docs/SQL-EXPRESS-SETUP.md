@@ -4,7 +4,7 @@
 
 Use **SQL Server 2025 Express** on the same Windows Server 2019 machine that hosts the DailyReport IIS site. This is a separate SQL Server instance and a separate application database; it does not replace or modify `DBCZMC01\ACTIN`.
 
-SQL Server 2025 Express is supported on Windows Server 2019. Express is a free edition suitable for small server applications. Its current limits are 50 GB per relational database, 4 CPU cores (or one socket, whichever is lower), and 1,410 MB buffer pool memory. DailyReport's own data (manual values, cell notes, audit history) should be far below the database-size limit.
+SQL Server Express is a free edition suitable for small server applications. Confirm the installed SQL Server version and its supported operating-system requirements on the server before production use. DailyReport's own data (manual values, cell notes, audit history) should be small.
 
 Official Microsoft references:
 - [SQL Server 2025 hardware and software requirements](https://learn.microsoft.com/en-us/sql/sql-server/install/hardware-and-software-requirements-for-installing-sql-server-2025?view=sql-server-ver17)
@@ -13,7 +13,7 @@ Official Microsoft references:
 
 ## Installation target
 
-Install the **Database Engine Services** feature only. Recommended instance name: `DAILYREPORT` (named instance), to avoid colliding with any other SQL Server instance on the machine.
+The Database Engine is already installed. Use the existing named instance `SQLEXPRESS`; do not install another instance.
 
 During setup:
 1. Select a new standalone SQL Server installation.
