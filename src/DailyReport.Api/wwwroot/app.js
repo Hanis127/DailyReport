@@ -249,7 +249,7 @@ function getMonthlyRows() {
       scrap,
       badmark: sum(rows, "totalBadmark"),
       scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null,
-      yield: output + scrap > 0 ? output / (output + scrap) : null
+      yield: null // Keep the workbook Yield formula blank until it is verified.
     };
   });
 }
