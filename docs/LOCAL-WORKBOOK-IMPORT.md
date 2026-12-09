@@ -14,6 +14,7 @@ The importer keeps worksheet names, row order, cell positions, and cached cell v
 ## Data handling and limitations
 
 - The upload is sent only to the DailyReport server instance the browser is connected to.
+- The import endpoint accepts requests only from loopback clients (localhost); it is intended for local development/inspection, not remote users.
 - The API parses the workbook in memory. It does not write the uploaded file to disk, a database, or Git.
 - The currently imported workbook is held in process memory and is lost when the API process restarts. A new import replaces the previous workbook.
 - VBA macros are not executed. The importer reads cell values; it does not reproduce Excel formatting, conditional formatting, charts, or formulas as executable formulas. Formula cells are represented by values exposed by the workbook reader.
