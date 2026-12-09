@@ -231,6 +231,7 @@ function makeCell(value, className = "") {
 }
 function renderRows() {
   rowsHead.replaceChildren(); rowsBody.replaceChildren();
+  document.querySelector("#report-table").classList.toggle("imported-table", Boolean(importedWorkbook && selectedSheet?.startsWith("workbook:")));
   const query = workplaceSearch.value.trim().toLocaleLowerCase();
   exportSheetButton.disabled = !selectedSheet;
   if (!selectedSheet) { renderPlaceholder("Import an Excel workbook or load a month of MES data."); return; }
