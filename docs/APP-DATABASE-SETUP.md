@@ -22,6 +22,26 @@ Because the web UI is intentionally open to employees on the internal network wi
 
 The transactional stores enforce create-only vs expected-revision update semantics, increment revisions, and write the entry plus audit snapshot atomically. Do not expose write endpoints until their API validation, concurrency behavior, and no-auth actor handling have been tested.
 
+## Configure and verify the SQL connection
+
+After creating the `DailyReportApp` SQL login and mapping it to `DailyReportAppRole`:
+
+1. On the Windows Server, set the machine-level environment variable `DailyReportDb__ConnectionString`. Use SQL authentication and keep the password private:
+
+   ```powershell
+[Environment]::SetEnvironmentVariable(
+  "DailyReportDb__ConnectionString",
+  "Server=localhost\\SQLEXPRESS;Database=DailyReport;User ID=DailyReportApp;Password=<ENTER-SECRET-LOCALLY>;Encrypt=True;TrustServerCertificate=True;Application Name=DailyReport-AppDb;",
+  "Machine")
+```
+
+   Replace the placeholder locally with the password you set in SSMS. Do not send it to ChatGPT or commit it. `TrustServerCertificate=True` is shown only as a temporary internal-instance bootstrap if SQL Express uses its default self-signed certificate; prefer installing a trusted SQL Server certificate and setting it to `False` for production.
+2. Restart/recycle the DailyReport IIS application pool (or restart the app process) so it reads the new environment variable.
+3. Request `/health/database` from the server or an internal browser. HTTP 200 with `Healthy` confirms that the app can log in and that all four required tables exist. An unhealthy response intentionally hides SQL details; inspect server-side logs or verify the login mapping and password in SSMS.
+4. Keep `/health` as the basic process check; it does not test SQL connectivity.
+
+The app login must be mapped only to `DailyReport` and must not be granted access to `ACTIN`. The separate MES login `report` is configured only in `MesReport__ConnectionString`.
+
 ## Deployment checklist
 
 1. Use the installed SQL Server Express instance `localhost\\SQLEXPRESS` and create a separate `DailyReport` database with `database/create-dailyreport-database.sql`. See [SQL Express setup](SQL-EXPRESS-SETUP.md).
