@@ -5,10 +5,10 @@ This schema is for a dedicated database owned by DailyReport, separate from the 
 ## Hard safety boundary
 
 - Do **not** run `database/app-database-schema.sql` against `DBCZMC01`, `ACTIN`, or any production MES database.
-- Provision a separate database named `DailyReport` on the local SQL Server Express instance (recommended instance: `localhost\\DAILYREPORT`) on the Windows Server hosting the app.
+- Provision a separate database named `DailyReport` on the local SQL Server Express instance (instance: `localhost\\SQLEXPRESS`) on the Windows Server hosting the app.
 - Execute `database/app-database-schema.sql` and then `database/cell-notes-schema.sql` only after confirming the selected database is `DailyReport`.
 - The runtime application uses two distinct connection strings: a read-only MES connection to the approved stored procedure, and a write-capable connection to the local DailyReport database.
-- The application database connection rejects `ACTIN` as its target. The MES adapter calls only the approved procedure and must remain read-only.
+- Both application stores require the connection string's initial catalog to be exactly `DailyReport`; they reject any other database, including `ACTIN`. The MES adapter calls only the approved procedure and must remain read-only.
 - The runtime identity must not be allowed to update/delete audit rows. Grant permissions separately during deployment; the schema scripts intentionally do not grant cross-database access.
 
 ## Tables
