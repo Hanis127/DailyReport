@@ -33,3 +33,14 @@ jobs:
 
       - name: Run unit tests
         run: dotnet test tests/DailyReport.Api.Tests/DailyReport.Api.Tests.csproj --configuration Release --no-restore
+
+      - name: Publish framework-dependent IIS deployment
+        run: dotnet publish src/DailyReport.Api/DailyReport.Api.csproj --configuration Release --no-restore --output ./publish
+
+      - name: Upload IIS deployment package
+        uses: actions/upload-artifact@v4
+        with:
+          name: DailyReport-iis-publish
+          path: ./publish/
+          if-no-files-found: error
+          retention-days: 14
