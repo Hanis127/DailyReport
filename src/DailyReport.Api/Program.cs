@@ -25,6 +25,7 @@ app.MapHealthChecks("/health");
 app.MapPost("/api/workbooks/import", async (
     HttpRequest request,
     ImportedWorkbookStore workbookStore,
+    ILogger<Program> logger,
     CancellationToken cancellationToken) =>
 {
     if (!IPAddress.IsLoopback(request.HttpContext.Connection.RemoteIpAddress ?? IPAddress.None))
@@ -87,12 +88,16 @@ app.MapPost("/api/workbooks/import", async (
             return Results.BadRequest(new { error = "The workbook contains no readable worksheets." });
 
         var originalBytes = buffer.ToArray();
+        var formattingImported = false;
+        string? formattingWarning = null;
         if (extension.Equals(".xlsx", StringComparison.OrdinalIgnoreCase) || extension.Equals(".xlsm", StringComparison.OrdinalIgnoreCase))
         {
-            using var styleStream = new MemoryStream(originalBytes);
-            using var styleWorkbook = new XLWorkbook(styleStream);
-            foreach (var sheet in sheets)
+            try
             {
+                using var styleStream = new MemoryStream(originalBytes);
+                using var styleWorkbook = new XLWorkbook(styleStream);
+                foreach (var sheet in sheets)
+                {
                 var worksheet = styleWorkbook.Worksheets.FirstOrDefault(item => item.Name == sheet.Name);
                 if (worksheet is null) continue;
                 var rowStyles = new List<IReadOnlyList<ImportedCellStyle?>>();
@@ -124,7 +129,14 @@ app.MapPost("/api/workbooks/import", async (
                 var widths = Enumerable.Range(1, Math.Max(1, sheet.Rows.Count == 0 ? 1 : sheet.Rows.Max(row => row.Count)))
                     .Select(index => (double?)worksheet.Column(index).Width).ToArray();
                 var indexOfSheet = sheets.FindIndex(item => item.Name == sheet.Name);
-                sheets[indexOfSheet] = sheet with { Styles = rowStyles, ColumnWidths = widths };
+                    sheets[indexOfSheet] = sheet with { Styles = rowStyles, ColumnWidths = widths };
+                }
+                formattingImported = true;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                formattingWarning = "Worksheet values were imported, but Excel formatting could not be read. The workbook is still available for inspection and original download.";
+                logger.LogWarning(exception, "Could not read formatting from imported workbook {FileName}", fileName);
             }
         }
 
@@ -135,12 +147,15 @@ app.MapPost("/api/workbooks/import", async (
             workbook.FileName,
             workbook.ImportedAtUtc,
             SheetCount = sheets.Count,
+            FormattingImported = formattingImported,
+            Warning = formattingWarning,
             Sheets = sheets.Select(sheet => new { sheet.Name, RowCount = sheet.Rows.Count, ColumnCount = sheet.Rows.Count == 0 ? 0 : sheet.Rows.Max(row => row.Count) })
         });
     }
     catch (Exception exception) when (exception is not OperationCanceledException)
     {
-        return Results.BadRequest(new { error = "The workbook could not be read. Make sure it is a valid Excel file and is not password-protected." });
+        logger.LogError(exception, "Could not import workbook {FileName}", fileName);
+        return Results.BadRequest(new { error = "The workbook could not be read. Check the DailyReport server log for the detailed cause." });
     }
 });
 
