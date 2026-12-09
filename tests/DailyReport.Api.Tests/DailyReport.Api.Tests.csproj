@@ -15,6 +15,6 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../DailyReport.Api/DailyReport.Api.csproj" />
+    <ProjectReference Include="../../src/DailyReport.Api/DailyReport.Api.csproj" />
   </ItemGroup>
 </Project>
