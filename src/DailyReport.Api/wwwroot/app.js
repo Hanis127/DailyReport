@@ -251,5 +251,5 @@ function getMonthlyRows() {
       scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null,
       yield: output + scrap > 0 ? output / (output + scrap) : null
     };
-  }).sort((a, b) => a.workplace.localeCompare(b.workplace));
+  });
 }
