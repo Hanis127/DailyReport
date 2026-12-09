@@ -1,4 +1,4 @@
-using DailyReport.Api.Data;
+using DailyReport.Api.Data;\nusing ExcelDataReader;\nusing System.Text;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,7 +9,7 @@ builder.Services.Configure<MesReportOptions>(
     builder.Configuration.GetSection(MesReportOptions.SectionName));
 builder.Services.AddScoped<IMesReportReader, SqlMesReportReader>();
 builder.Services.AddScoped<IManualEntryStore, SqlManualEntryStore>();
-builder.Services.AddScoped<ICellNoteStore, SqlCellNoteStore>();
+builder.Services.AddScoped<ICellNoteStore, SqlCellNoteStore>();\nbuilder.Services.AddSingleton<ImportedWorkbookStore>();
 
 var app = builder.Build();
 
@@ -17,6 +17,81 @@ app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapHealthChecks("/health");
+app.MapPost("/api/workbooks/import", async (
+    HttpRequest request,
+    ImportedWorkbookStore workbookStore,
+    CancellationToken cancellationToken) =>
+{
+    const long maxUploadBytes = 25 * 1024 * 1024;
+    if (request.ContentLength is > maxUploadBytes)
+    {
+        return Results.Problem(title: "Workbook is too large", detail: "Maximum workbook size is 25 MB.", statusCode: StatusCodes.Status413PayloadTooLarge);
+    }
+
+    var fileName = Uri.UnescapeDataString(request.Headers["X-File-Name"].ToString());
+    var extension = Path.GetExtension(fileName);
+    if (extension is not (".xlsx" or ".xlsm" or ".xls"))
+    {
+        return Results.BadRequest(new { error = "Choose an .xlsx, .xlsm or .xls workbook." });
+    }
+
+    await using var buffer = new MemoryStream();
+    await request.Body.CopyToAsync(buffer, cancellationToken);
+    if (buffer.Length == 0 || buffer.Length > maxUploadBytes)
+    {
+        return Results.BadRequest(new { error = "The uploaded workbook is empty or exceeds 25 MB." });
+    }
+
+    try
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        buffer.Position = 0;
+        using var reader = ExcelReaderFactory.CreateReader(buffer);
+        var sheets = new List<ImportedWorkbookSheet>();
+        do
+        {
+            var rows = new List<IReadOnlyList<string?>>();
+            while (reader.Read())
+            {
+                var cells = new string?[reader.FieldCount];
+                for (var index = 0; index < reader.FieldCount; index++)
+                {
+                    var value = reader.GetValue(index);
+                    cells[index] = value switch
+                    {
+                        null => null,
+                        DateTime date => date.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture),
+                        IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+                        _ => value.ToString()
+                    };
+                }
+                rows.Add(cells);
+            }
+            sheets.Add(new ImportedWorkbookSheet(reader.Name, rows));
+        } while (reader.NextResult());
+
+        if (sheets.Count == 0)
+            return Results.BadRequest(new { error = "The workbook contains no readable worksheets." });
+
+        var workbook = new ImportedWorkbook(Path.GetFileName(fileName), DateTime.UtcNow, sheets);
+        workbookStore.Replace(workbook);
+        return Results.Ok(new
+        {
+            workbook.FileName,
+            workbook.ImportedAtUtc,
+            SheetCount = sheets.Count,
+            Sheets = sheets.Select(sheet => new { sheet.Name, RowCount = sheet.Rows.Count, ColumnCount = sheet.Rows.Count == 0 ? 0 : sheet.Rows.Max(row => row.Count) })
+        });
+    }
+    catch (Exception exception) when (exception is not OperationCanceledException)
+    {
+        return Results.BadRequest(new { error = "The workbook could not be read. Make sure it is a valid Excel file and is not password-protected." });
+    }
+});
+
+app.MapGet("/api/workbooks/imported", (ImportedWorkbookStore workbookStore) =>
+    workbookStore.Current is { } workbook ? Results.Ok(workbook) : Results.NotFound());
+
 
 app.MapGet("/api/reports/{year:int}/{month:int}", async (
     int year,
