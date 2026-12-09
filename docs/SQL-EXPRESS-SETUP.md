@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use **SQL Server 2025 Express** on the same Windows Server 2019 machine that hosts the DailyReport IIS site. This is a separate SQL Server instance and a separate application database; it does not replace or modify `DBCZMC01\ACTIN`.
+Use the existing SQL Server Express instance on the same Windows Server 2019 machine that hosts the DailyReport IIS site. Verify its exact SQL Server version and Windows Server 2019 compatibility before production deployment. This is a separate SQL Server instance and a separate application database; it does not replace or modify `DBCZMC01\ACTIN`.
 
 SQL Server Express is a free edition suitable for small server applications. Confirm the installed SQL Server version and its supported operating-system requirements on the server before production use. DailyReport's own data (manual values, cell notes, audit history) should be small.
 
@@ -19,8 +19,8 @@ During setup:
 1. Select a new standalone SQL Server installation.
 2. Select SQL Server Express and Database Engine Services.
 3. Use the named instance `SQLEXPRESS`.
-4. Use Windows Authentication mode; do not enable SQL logins unless company policy requires them.
-5. Add the designated DailyReport service account (the identity configured for the IIS application pool) as a SQL Server administrator during initial provisioning, or have a DBA create the database and grant the required database permissions.
+4. Configure **Mixed Mode (SQL Server and Windows Authentication)** because the application will use a dedicated SQL login for its local database connection.
+5. Keep the SQL Server administrator credentials restricted. Use an administrator/DBA account only for provisioning; do not run the web application as a SQL Server administrator.
 6. After installation, install current SQL Server updates and SQL Server Management Studio (SSMS) separately if needed for administration.
 7. Keep SQL Server network access local to the host. The web application and database run on the same server, so do not open TCP 1433 or the SQL Browser service to the corporate network for DailyReport.
 
@@ -43,7 +43,7 @@ The MES connection currently uses the existing SQL Server login `report` on `DBC
 
 For the local `DailyReport` database, use a separate SQL login dedicated to the application (for example `DailyReportApp`). Map it to a database user in `DailyReport` and add it to `DailyReportAppRole`. Grant no access to `ACTIN` through this login. The app-database connection must target only `DailyReport`; grant `SELECT, INSERT, UPDATE` on `dbo.ManualEntry` and `dbo.CellNote`, and `SELECT, INSERT` on the audit tables. Do not grant audit UPDATE/DELETE.
 
-Run `database/dailyreport-app-role.sql` in `DailyReport` to create and grant the least-privilege role, then add the IIS service account's database user to `DailyReportAppRole` as shown in the script comments. The account can therefore write to the dedicated application database without gaining any write permission in ACTIN. The two connection strings remain separate and the application requires the app-database target to be exactly `DailyReport`.
+Run `database/dailyreport-app-role.sql` in `DailyReport` to create and grant the least-privilege role, then create the `DailyReportApp` SQL login and map its database user to `DailyReportAppRole`. The account can therefore write to the dedicated application database without gaining any write permission in ACTIN. The two connection strings remain separate and the application requires the app-database target to be exactly `DailyReport`.
 
 Configure the IIS application pool identity independently from the SQL logins. A built-in `ApplicationPoolIdentity` can be used if the application connects to SQL Server with SQL authentication; it does not need to be granted a Windows SQL login merely to serve the website. Store the two SQL connection strings as protected server-side configuration, never in source control:
 
@@ -63,7 +63,7 @@ Set the app-database connection string on the Windows Server as a protected mach
   "Machine")
 ```
 
-For SQL authentication, use `User ID=DailyReportApp;Password=<secret-from-protected-configuration>;` instead of `Integrated Security=True`. Inject the password securely on the server; do not commit it. This requires SQL Server to present a certificate trusted by the server hosting the application. Install/configure that certificate as part of the server setup; do not turn off certificate validation as a general workaround.
+Inject the password securely on the server; do not commit it. This requires SQL Server to present a certificate trusted by the server hosting the application. Install/configure that certificate as part of the server setup; do not turn off certificate validation as a general workaround.
 
 The MES connection remains separately configured as `MesReport__ConnectionString` and continues to point to `DBCZMC01` / `ACTIN`.
 
