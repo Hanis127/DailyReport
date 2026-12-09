@@ -113,7 +113,7 @@ async function loadReport() {
     setStatus(error.message || "Unable to load report.", true);
   } finally { loadButton.disabled = false; }
 }
-function dateForDay(day) {
+function sheetDateLabel(value) {\n  const [year, month, day] = value.split("-");\n  return `${day}.${month}.${year}`;\n}\nfunction dateForDay(day) {
   return `${workbookYear}-${String(workbookMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 function renderSheetTabs() {
@@ -127,7 +127,7 @@ function renderSheetTabs() {
     const date = dateForDay(day);
     const dateObject = new Date(date + "T12:00:00");
     const weekend = dateObject.getDay() === 0 || dateObject.getDay() === 6;
-    addSheetTab(date, dateLabel(date), "day:" + date, weekend ? "weekend" : "");
+    addSheetTab(date, sheetDateLabel(date), "day:" + date, weekend ? "weekend" : "");
   }
   addSheetTab("Měsíční", "Měsíční", "monthly", "special");
   addSheetTab("Ruční_zadání", "Ruční zadání", "manual", "special");
