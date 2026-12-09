@@ -333,7 +333,9 @@ function renderImportedSheet(name, query) {
   for (const item of displayRows) {
     const tr = document.createElement("tr");
     for (let column = 0; column < maxColumns; column++) {
-      const rawValue = item.cells[column] ?? "";\n      const percentColumns = [5, 7, 9, 10, 11, 12, 13, 14, 15, 16];\n      const td = makeCell(percentColumns.includes(column + 1) ? excelPercentText(rawValue) : rawValue);
+      const rawValue = item.cells[column] ?? "";
+      const percentColumns = [6, 8, 10, 11, 12, 13, 14, 15, 16, 17];
+      const td = makeCell(percentColumns.includes(column + 1) ? excelPercentText(rawValue) : rawValue);
       applyCellStyle(td, sheet.styles?.[item.index]?.[column]);
       if (sheet.columnWidths?.[column]) td.style.minWidth = `${Math.max(48, Math.min(300, sheet.columnWidths[column] * 7))}px`;
       tr.append(td);
