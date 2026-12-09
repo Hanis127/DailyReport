@@ -4,100 +4,77 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>DailyReport | MES Overview</title>
+  <title>DailyReport | Production report</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <header class="app-header">
     <div class="brand-mark" aria-hidden="true">DR</div>
-    <div class="brand-copy">
-      <h1>DailyReport</h1>
-      <p>MES production overview</p>
-    </div>
-    <span class="source-pill"><span class="status-dot"></span> MES · Read only</span>
+    <div class="brand-copy"><h1>DailyReport</h1><p>MES production report</p></div>
+    <span class="source-pill"><span class="status-dot"></span> MES · read only</span>
   </header>
 
   <main class="page">
     <section class="page-heading">
       <div>
         <p class="eyebrow">PRODUCTION REPORT</p>
-        <h2>Monthly overview</h2>
-        <p class="muted">MES data is loaded from the approved report procedure. Production records cannot be edited here.</p>
+        <h2 id="page-title">Daily production report</h2>
+        <p class="muted">Excel-inspired layout · MES values are read-only. App-owned entries will be added separately.</p>
       </div>
       <div class="period-control">
         <button id="previous-month" class="button-secondary month-step" type="button" aria-label="Previous month">‹</button>
-        <label for="report-month">Report month</label>
+        <label for="report-month">Month</label>
         <input id="report-month" type="month">
         <button id="next-month" class="button-secondary month-step" type="button" aria-label="Next month">›</button>
         <button id="load-report" type="button">Load report</button>
       </div>
     </section>
 
-    <section class="summary-grid" aria-label="Monthly totals">
-      <article class="summary-card">
-        <span class="summary-label">Report rows</span>
-        <strong id="row-count">—</strong>
-        <span class="summary-hint">MES work-center records</span>
-      </article>
-      <article class="summary-card">
-        <span class="summary-label">Total output</span>
-        <strong id="total-output">—</strong>
-        <span class="summary-hint">Produced quantity</span>
-      </article>
-      <article class="summary-card">
-        <span class="summary-label">Rejected</span>
-        <strong id="total-rejected">—</strong>
-        <span class="summary-hint">MES rejected quantity</span>
-      </article>
-      <article class="summary-card">
-        <span class="summary-label">Badmark / scrap</span>
-        <strong id="total-badmark">—</strong>
-        <span class="summary-hint">MES badmark quantity</span>
-      </article>
+    <section class="summary-strip" aria-label="Monthly totals">
+      <div><span class="summary-label">MES OK pcs.</span><strong id="total-output">—</strong></div>
+      <div><span class="summary-label">Scrap</span><strong id="total-rejected">—</strong></div>
+      <div><span class="summary-label">Badmark</span><strong id="total-badmark">—</strong></div>
+      <div><span class="summary-label">Workplace records</span><strong id="row-count">—</strong></div>
     </section>
 
     <section class="report-panel">
       <div class="report-toolbar">
         <div>
-          <h3>Daily MES data</h3>
-          <p id="report-caption" class="muted">Choose a month to load its report.</p>
+          <h3 id="report-heading">Daily report</h3>
+          <p id="report-caption" class="muted">Select a month and load the MES data.</p>
         </div>
         <div class="toolbar-controls">
-          <label for="day-filter">Day</label>
-          <select id="day-filter">
-            <option value="all">All days</option>
-          </select>
-          <label for="workplace-search">Workplace</label>\n          <input id="workplace-search" type="search" placeholder="Search unit…" autocomplete="off">\n          <label for="workplace-search">Workplace</label>
-          <input id="workplace-search" type="search" placeholder="Search unit…" autocomplete="off">
+          <label for="workplace-search">Find workplace</label>
+          <input id="workplace-search" type="search" placeholder="Workplace…" autocomplete="off">
           <button id="refresh-report" class="button-secondary" type="button" disabled>Refresh</button>
         </div>
       </div>
+
+      <nav class="view-tabs" aria-label="Report views">
+        <button id="daily-view" class="view-tab active" type="button" aria-pressed="true">Daily sheets</button>
+        <button id="monthly-view" class="view-tab" type="button" aria-pressed="false">Měsíční · Monthly</button>
+      </nav>
+      <div id="day-tabs" class="day-tabs" aria-label="Days in selected month">
+        <span class="muted">Load a month to display daily sheets.</span>
+      </div>
       <div id="report-status" class="report-status" role="status" aria-live="polite">Ready to load report.</div>
       <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th><th>Workplace / Unit</th><th>Shift target</th><th>Shifts</th>
-              <th>Partmasters</th><th>Total output</th><th>Rejected</th><th>Badmark</th>
-              <th>Gross A</th><th>Net A</th><th>R</th><th>Q</th><th>Gross OEE</th><th>Net OEE</th>
-            </tr>
-          </thead>
-          <tbody id="report-rows">
-            <tr><td class="empty-state" colspan="14">Select a month and load the MES report.</td></tr>
-          </tbody>
+        <table id="report-table">
+          <thead id="report-head"></thead>
+          <tbody id="report-rows"><tr><td class="empty-state" colspan="17">Select a month and load the report.</td></tr></tbody>
         </table>
       </div>
       <footer class="table-footer">
         <span id="visible-count">0 rows</span>
-        <span>MES values are displayed as returned by the reporting procedure.</span>
+        <span>Targets and manual-entry columns are placeholders until app-database editing is connected.</span>
       </footer>
     </section>
 
-    <section class="next-step-note">
-      <strong>Manual entries and Excel export are coming in a later milestone.</strong>
-      <p>They will be stored in the separate DailyReport database, never written back to production ACTIN.</p>
-    </section>
+    <aside class="data-note">
+      <strong>Data mapping note</strong>
+      <p>The current MES procedure provides actual production and KPI values. Target OK pcs., target KPI values, and manually entered values are not yet connected. They are intentionally shown as empty rather than guessed. Production ACTIN remains read-only.</p>
+    </aside>
   </main>
   <footer class="app-footer">DailyReport · Internal application prototype</footer>
 </body>
