@@ -29,7 +29,7 @@ app.MapPost("/api/workbooks/import", async (
     CancellationToken cancellationToken) =>
 {
     if (!IPAddress.IsLoopback(request.HttpContext.Connection.RemoteIpAddress ?? IPAddress.None))
-        return Results.Forbid();
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
 
     const long maxUploadBytes = 25 * 1024 * 1024;
     if (request.ContentLength is > maxUploadBytes)
@@ -162,7 +162,7 @@ app.MapPost("/api/workbooks/import", async (
 app.MapGet("/api/workbooks/export-source", (HttpContext context, ImportedWorkbookStore workbookStore) =>
 {
     if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress ?? IPAddress.None))
-        return Results.Forbid();
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
     return workbookStore.Current is { } workbook
         ? Results.File(workbook.OriginalBytes, "application/octet-stream", workbook.FileName)
         : Results.NotFound();
