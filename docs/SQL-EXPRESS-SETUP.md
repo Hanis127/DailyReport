@@ -39,16 +39,18 @@ After creation, select `DailyReport` in SSMS and execute all three schema/role s
 
 ## Runtime permissions
 
-The IIS application pool runs under the designated domain service account. Windows Integrated Authentication can use that same process identity for both database connections:
+The MES connection currently uses the existing SQL Server login `repor` on `DBCZMC01`. This is a SQL login, not a Windows identity, so it cannot be used as an IIS application-pool identity. Keep it as a server-side credential for the MES connection only, with permission limited to the approved `EXECUTE` on `dbo.DailyOeeReport` (plus narrowly scoped reads only if the procedure's ownership chain requires them). It must have no write, DDL, `db_datawriter`, or `db_owner` permissions.
 
-- On `DBCZMC01.ACTIN`: the existing MES account gets only the approved `EXECUTE` permission on `dbo.DailyOeeReport` (plus narrowly scoped reads only if the procedure's ownership chain requires them). No write, DDL, `db_datawriter`, or `db_owner` permissions.
-- On the local `DailyReport` database: map that Windows account to a database user and grant the application permissions only on its own tables. Grant `SELECT, INSERT, UPDATE` on `dbo.ManualEntry` and `dbo.CellNote`; grant `SELECT, INSERT` on `dbo.ManualEntryAudit` and `dbo.CellNoteAudit`. Do not grant audit UPDATE/DELETE.
+For the local `DailyReport` database, use a separate SQL login dedicated to the application (for example `DailyReportApp`). Map it to a database user in `DailyReport` and add it to `DailyReportAppRole`. Grant no access to `ACTIN` through this login. The app-database connection must target only `DailyReport`; grant `SELECT, INSERT, UPDATE` on `dbo.ManualEntry` and `dbo.CellNote`, and `SELECT, INSERT` on the audit tables. Do not grant audit UPDATE/DELETE.
 
 Run `database/dailyreport-app-role.sql` in `DailyReport` to create and grant the least-privilege role, then add the IIS service account's database user to `DailyReportAppRole` as shown in the script comments. The account can therefore write to the dedicated application database without gaining any write permission in ACTIN. The two connection strings remain separate and the application requires the app-database target to be exactly `DailyReport`.
 
-Before configuring the site, set the IIS application pool identity to the existing domain service account that is authorized to execute the MES procedure. Do not leave it as `ApplicationPoolIdentity` if SQL access relies on Windows Integrated Authentication. On the SQL Express instance, a DBA must create a Windows login for that account (in `master`, for example `CREATE LOGIN [DOMAIN\\service-account] FROM WINDOWS;`). Then, in the `DailyReport` database, create its database user (for example `CREATE USER [DOMAIN\\service-account] FOR LOGIN [DOMAIN\\service-account];`) and add that user to `DailyReportAppRole` (`ALTER ROLE [DailyReportAppRole] ADD MEMBER [DOMAIN\\service-account];`). Replace the example principal with the exact existing account name. Do not grant that account any write permissions in `ACTIN`.
+Configure the IIS application pool identity independently from the SQL logins. A built-in `ApplicationPoolIdentity` can be used if the application connects to SQL Server with SQL authentication; it does not need to be granted a Windows SQL login merely to serve the website. Store the two SQL connection strings as protected server-side configuration, never in source control:
 
-If company policy requires different identities for MES and app-database access, the hosting design must be adjusted before deployment; a single IIS worker process using Integrated Security naturally authenticates as its process identity for both connections.
+- MES connection: SQL login `repor` on `DBCZMC01`, dedicated to the approved stored procedure. Use its existing password without sharing it in Git or chat.
+- App database connection: a different SQL login (for example `DailyReportApp`) on `localhost\\SQLEXPRESS`, mapped to a user in `DailyReport` and added to `DailyReportAppRole`.
+
+Create the local SQL login and map it only to the `DailyReport` database. Do not map the app login to `ACTIN`. Do not grant the MES login write permissions in `ACTIN`.
 
 ## Application connection setting
 
