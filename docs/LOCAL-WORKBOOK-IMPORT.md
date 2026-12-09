@@ -23,3 +23,12 @@ The importer keeps worksheet names, row order, cell positions, and cached cell v
 - The import endpoint does not connect to SQL Server and does not write to production ACTIN.
 
 This is an inspection/import bridge for validating the workbook layout and data. It is not yet a full migration of manual-entry data or target configuration into the application-owned database.
+
+## Visual worksheet rendering and export
+
+The inspection grid uses the worksheet's detected header row as the table header (rather than Excel column letters), and omits the synthetic row-number column. For `.xlsx` and `.xlsm`, base cell fill/font formatting, bold/italic text, alignment, wrapping, and column widths are read with ClosedXML and applied to the browser grid. Excel conditional-formatting rules are not evaluated yet, so color scales and formula-driven traffic-light fills may still differ from Excel.
+
+The UI provides two export actions:
+
+- **Export sheet CSV** exports the currently visible grid, including the displayed header and current search-filtered rows. CSV uses semicolon delimiters and UTF-8 BOM for Czech Excel compatibility.
+- **Download Excel** downloads the original imported workbook unchanged. It is not an export of web edits; the inspection view is currently read-only.
