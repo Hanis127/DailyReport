@@ -40,6 +40,7 @@
 
 - [x] Initial browser UI shell with month selection, day filter, MES report grid, loading/error states, and summary cards
 - [x] Add workbook-inspired daily report columns and per-day sheet navigation\n- [x] Add Excel-style workbook sheet strip with every calendar day, blue weekend tabs, and auxiliary sheet tabs
+- [x] Add local in-memory .xlsx/.xlsm/.xls inspection import for original worksheet cell values
 - [x] Add a monthly workplace summary view with the workbook's main summary columns
 - [ ] Complete workbook-parity row grouping, MP totals, target lookups, and exact formula verification
 - [x] Match the daily workbook's A:Q column sequence and preserve MES source workplace ordering
