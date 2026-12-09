@@ -191,3 +191,20 @@ td.empty-state { position: static; text-align: center; padding: 44px 20px; color
   .sheet-tabs { padding-left: 8px; padding-right: 8px; }
   .sheet-tab { padding: 8px 9px; font-size: 10px; }
 }
+
+
+/* Local workbook import controls */
+.toolbar-controls { gap: 8px; }
+.file-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.import-control { color: #52647d; }
+.sheet-tabs { display: flex; align-items: stretch; gap: 3px; padding: 9px 12px 0; overflow-x: auto; border-top: 1px solid #edf1f6; border-bottom: 1px solid #cbd5e1; background: #e9edf3; scrollbar-width: thin; }
+.sheet-tab { flex: 0 0 auto; min-width: 48px; padding: 9px 11px 10px; border: 1px solid #d5dce6; border-bottom: 0; border-radius: 6px 6px 0 0; color: #43536b; background: #f7f9fc; font-size: 11px; font-weight: 650; }
+.sheet-tab:hover:not(:disabled) { color: #173d75; background: #fff; }
+.sheet-tab.weekend { color: #174f91; background: #dceafa; border-color: #c3d8f1; }
+.sheet-tab.special { margin-left: 4px; background: #f4e3d3; border-color: #e7c9ae; color: #70401e; }
+.sheet-tab.active { position: relative; z-index: 1; color: #1d4788; background: #fff; border-color: #cbd5e1; box-shadow: 0 -2px 0 #2558a8 inset; }
+.sheet-tab.weekend.active { color: #fff; background: #2874bd; border-color: #2874bd; box-shadow: 0 -2px 0 #174f91 inset; }
+.sheet-tab.special.active { color: #fff; background: #9a5b2b; border-color: #9a5b2b; box-shadow: 0 -2px 0 #70401e inset; }
+td.row-number { position: sticky; left: 0; z-index: 1; min-width: 44px; text-align: center; color: #8290a2; background: #f1f4f8 !important; }
+@media (max-width: 900px) { .toolbar-controls { align-items: center; } }
+@media (max-width: 700px) { .sheet-tabs { padding-left: 8px; padding-right: 8px; } .sheet-tab { padding: 8px 9px; font-size: 10px; } }
