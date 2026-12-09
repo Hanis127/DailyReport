@@ -21,6 +21,9 @@ BEGIN
         WorkplaceKey nvarchar(120) NULL,
         FieldKey nvarchar(40) NOT NULL,
         ScopeKey nvarchar(120) NULL,
+        AddressDate AS ISNULL(ReportDate, CONVERT(date, '00010101')) PERSISTED,
+        AddressWorkplace AS ISNULL(WorkplaceKey, N'') PERSISTED,
+        AddressScope AS ISNULL(ScopeKey, N'') PERSISTED,
         NoteText nvarchar(4000) NOT NULL,
         Revision bigint NOT NULL,
         CreatedBy nvarchar(256) NOT NULL,
@@ -37,7 +40,7 @@ BEGIN
     );
 
     CREATE UNIQUE INDEX UX_CellNote_SemanticAddress
-        ON dbo.CellNote (ReportYear, ReportMonth, ReportDate, WorkplaceKey, FieldKey, ScopeKey);
+        ON dbo.CellNote (ReportYear, ReportMonth, AddressDate, AddressWorkplace, FieldKey, AddressScope);
     CREATE INDEX IX_CellNote_ReportMonth
         ON dbo.CellNote (ReportYear, ReportMonth, ReportDate, WorkplaceKey);
 END;
