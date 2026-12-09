@@ -31,7 +31,7 @@ app.MapPost("/api/workbooks/import", async (
         return Results.Problem(title: "Workbook is too large", detail: "Maximum workbook size is 25 MB.", statusCode: StatusCodes.Status413PayloadTooLarge);
     }
 
-    var fileName = Uri.UnescapeDataString(request.Headers["X-File-Name"].ToString());
+    var fileName = Path.GetFileName(Uri.UnescapeDataString(request.Headers["X-File-Name"].ToString()));
     var extension = Path.GetExtension(fileName);
     if (extension.ToLowerInvariant() is not (".xlsx" or ".xlsm" or ".xls"))
     {
@@ -39,11 +39,16 @@ app.MapPost("/api/workbooks/import", async (
     }
 
     await using var buffer = new MemoryStream();
-    await request.Body.CopyToAsync(buffer, cancellationToken);
-    if (buffer.Length == 0 || buffer.Length > maxUploadBytes)
+    var chunk = new byte[64 * 1024];
+    int bytesRead;
+    while ((bytesRead = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
     {
-        return Results.BadRequest(new { error = "The uploaded workbook is empty or exceeds 25 MB." });
+        if (buffer.Length + bytesRead > maxUploadBytes)
+            return Results.Problem(title: "Workbook is too large", detail: "Maximum workbook size is 25 MB.", statusCode: StatusCodes.Status413PayloadTooLarge);
+        await buffer.WriteAsync(chunk.AsMemory(0, bytesRead), cancellationToken);
     }
+    if (buffer.Length == 0)
+        return Results.BadRequest(new { error = "The uploaded workbook is empty." });
 
     try
     {
