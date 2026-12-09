@@ -97,9 +97,9 @@ public sealed class SqlManualEntryStore(IConfiguration configuration) : IManualE
                 "DailyReport application database is not configured. Set DailyReportDb:ConnectionString.");
 
         var builder = new SqlConnectionStringBuilder(connectionString);
-        if (string.Equals(builder.InitialCatalog, "ACTIN", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(builder.InitialCatalog, "DailyReport", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(
-                "DailyReport application connection must not target the production ACTIN database.");
+                "DailyReport application connection must target only the dedicated DailyReport database.");
 
         var connection = new SqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
