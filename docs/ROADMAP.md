@@ -9,6 +9,7 @@
 - [x] Inspect uploaded March 2026 sample workbooks and document initial sheet/formula structure
 - [x] Draft manual-entry persistence, audit, and concurrency model
 - [x] Draft spreadsheet-like report UI and export behavior
+- [x] Define Excel-like cell notes requirement, semantic cell identity, persistence, audit, concurrency, and export contract
 - [ ] Inspect workbook VBA, hidden names, external links, and full formula/validation ranges
 - [ ] Confirm filename/date mismatch (report filename February but daily sheets are March)
 - [ ] Agree on exact manual-entry permissions and whether target KPI values can be edited
@@ -28,13 +29,18 @@
 - [x] Implement transactional app-database manual entry store with revision checks and atomic audit snapshots
 - [ ] Add validation, authorization, and optimistic concurrency
 - [ ] Add tests proving MES adapter only invokes the approved read procedure
+- [ ] Implement app-owned cell-note persistence, revision checks, and atomic audit history
+- [ ] Add authenticated note read/write API and authorization tests
 
 ## M2 — Excel-like report UI
 
-- [x] Initial browser UI shell with month selection, day filter, MES report grid, loading/error states, and summary cards\n- [ ] Workbook-parity month/day navigation and daily report grid
+- [x] Initial browser UI shell with month selection, day filter, MES report grid, loading/error states, and summary cards
+- [ ] Workbook-parity month/day navigation and daily report grid
 - [ ] Match current column sequence and work-center ordering
-- [x] Display initial MES-fed fields as read-only from the approved report API\n- [ ] Show app-owned manual fields as editable after authenticated persistence endpoints exist
+- [x] Display initial MES-fed fields as read-only from the approved report API
+- [ ] Show app-owned manual fields as editable after authenticated persistence endpoints exist
 - [ ] Match target/KPI display and workbook formatting conventions
+- [ ] Cell note marker, context-menu/touch affordance, note editor, and display behavior
 - [ ] Autosave indicator, validation, and error recovery
 - [ ] Accessible keyboard navigation and practical grid editing
 
@@ -43,13 +49,14 @@
 - [ ] SignalR updates for committed edits
 - [ ] Conflict handling for simultaneous changes to the same record/field
 - [ ] User identity and edit attribution
-- [ ] Audit/history view
+- [ ] Audit/history view for manual values and cell notes
 - [ ] Integration tests with multiple clients
 
 ## M4 — Excel export and workbook parity
 
 - [ ] Export selected month/day using a server-side workbook generator
 - [ ] Reproduce familiar sheets, headings, styles, formulas/summary behavior where appropriate
+- [ ] Export cell notes as native Excel comments/notes or a clearly mapped notes sheet
 - [ ] Compare generated output with the original workbook and fix layout differences
 - [ ] Document any unavoidable differences from Excel
 
