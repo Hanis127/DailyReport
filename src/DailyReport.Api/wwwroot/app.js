@@ -206,7 +206,7 @@ function renderRows() {
         const formatted = ["scrapPercent", "yield", "grossOee", "grossQ", "grossR", "grossA", "netA", "netOee"].includes(key)
           ? formatPercent(value)
           : ["target", "difference", "targetOee", "targetQ", "targetR", "targetA"].includes(key) ? "—"
-          : ["shifts", "part", "output", "scrap", "badmark", "shiftsTarget", "shiftsCount", "partmasters", "totalOutput", "totalRejected", "totalBadmark"].includes(key)
+          : ["shifts", "output", "scrap", "badmark", "shiftsTarget", "shiftsCount", "totalOutput", "totalRejected", "totalBadmark"].includes(key)
             ? formatNumber(value, key.toLowerCase().includes("shift") ? 1 : 0)
             : key === "planDate" ? dateLabel(dateKey(value)) : value;
         tr.append(makeCell(formatted, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric"));
