@@ -349,36 +349,25 @@ function applyCellStyle(element, style) {
   if (style.wrapText) element.style.whiteSpace = "normal";
 }
 function exportCurrentSheetCsv() {
-  if (!importedWorkbook || !selectedSheet?.startsWith("workbook:")) {
-    setStatus("CSV export is available for an imported workbook sheet.", true);
+  const table = document.querySelector("#report-table");
+  const rows = [...table.querySelectorAll("tr")].map(row => [...row.cells].map(cell => cell.textContent ?? ""));
+  if (!rows.length || !rows.some(row => row.length)) {
+    setStatus("There is no visible sheet data to export.", true);
     return;
   }
-  const name = selectedSheet.slice("workbook:".length);
-  const sheet = importedWorkbook.sheets.find(item => item.name === name);
-  if (!sheet) return;
-  const headerIndex = findHeaderRow(sheet.rows);
-  const maxColumns = Math.max(1, ...sheet.rows.map(row => row.length));
-  const outputRows = [];
-  if (headerIndex >= 0) outputRows.push(sheet.rows[headerIndex]);
-  for (let index = 0; index < sheet.rows.length; index++) {
-    if (index === headerIndex || (headerIndex >= 0 && index < headerIndex)) continue;
-    const row = sheet.rows[index];
-    const query = workplaceSearch.value.trim().toLocaleLowerCase();
-    if (query && !row.some(value => String(value ?? "").toLocaleLowerCase().includes(query))) continue;
-    outputRows.push(row);
-  }
-  const csv = outputRows.map(row => Array.from({ length: maxColumns }, (_, i) => {
-    const value = String(row[i] ?? "");
-    return `"${value.replaceAll('"', '""')}"`;
-  }).join(";")).join("\r\n");
+  const csv = rows.map(row => row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(";")).join("\r\n");
   const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
+  const name = selectedSheet?.startsWith("workbook:")
+    ? selectedSheet.slice("workbook:".length)
+    : selectedSheet === "monthly" ? "Mesicni"
+    : selectedSheet?.startsWith("day:") ? selectedSheet.slice(4) : selectedSheet || "DailyReport";
   anchor.download = `${name.replaceAll(/[\\\\/:*?"<>|]/g, "_")}.csv`;
   anchor.click();
   URL.revokeObjectURL(url);
-  setStatus(`Exported ${outputRows.length.toLocaleString()} rows from ${name} to CSV.`);
+  setStatus(`Exported visible rows from ${name} to CSV.`);
 }
 function columnName(index) {
   let name = "";
