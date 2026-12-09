@@ -7,8 +7,8 @@ Use **SQL Server 2025 Express** on the same Windows Server 2019 machine that hos
 SQL Server Express is a free edition suitable for small server applications. Confirm the installed SQL Server version and its supported operating-system requirements on the server before production use. DailyReport's own data (manual values, cell notes, audit history) should be small.
 
 Official Microsoft references:
-- [SQL Server 2025 hardware and software requirements](https://learn.microsoft.com/en-us/sql/sql-server/install/hardware-and-software-requirements-for-installing-sql-server-2025?view=sql-server-ver17)
-- [SQL Server 2025 editions and limits](https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-latest?view=sql-server-ver17)
+- [SQL Server hardware and software requirements](https://learn.microsoft.com/en-us/sql/sql-server/install/hardware-and-software-requirements-for-installing-sql-server-2025?view=sql-server-ver17)
+- [SQL Server Express editions and limits](https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-latest?view=sql-server-ver17)
 - [Microsoft SQL Server licensing guidance](https://www.microsoft.com/licensing/guidance/sql)
 
 ## Installation target
@@ -18,7 +18,7 @@ The Database Engine is already installed. Use the existing named instance `SQLEX
 During setup:
 1. Select a new standalone SQL Server installation.
 2. Select SQL Server Express and Database Engine Services.
-3. Use the named instance `DAILYREPORT`.
+3. Use the named instance `SQLEXPRESS`.
 4. Use Windows Authentication mode; do not enable SQL logins unless company policy requires them.
 5. Add the designated DailyReport service account (the identity configured for the IIS application pool) as a SQL Server administrator during initial provisioning, or have a DBA create the database and grant the required database permissions.
 6. After installation, install current SQL Server updates and SQL Server Management Studio (SSMS) separately if needed for administration.
@@ -28,7 +28,7 @@ Do not install SQL Server Express on `DBCZMC01` as part of this plan. Do not cha
 
 ## Create the application database
 
-Using SSMS while connected to `localhost\DAILYREPORT`, create a database named `DailyReport`. Use the default data/log locations unless the server storage policy specifies dedicated locations.
+Using SSMS while connected to `localhost\SQLEXPRESS`, create a database named `DailyReport`. Use the default data/log locations unless the server storage policy specifies dedicated locations.
 
 Then select the new `DailyReport` database and execute, in order:
 1. `database/app-database-schema.sql`
@@ -55,7 +55,7 @@ Set the app-database connection string on the Windows Server as a protected mach
 ```powershell
 [Environment]::SetEnvironmentVariable(
   "DailyReportDb__ConnectionString",
-  "Server=localhost\DAILYREPORT;Database=DailyReport;Integrated Security=True;Encrypt=True;TrustServerCertificate=False;Application Name=DailyReport-AppDb;",
+  "Server=localhost\SQLEXPRESS;Database=DailyReport;Integrated Security=True;Encrypt=True;TrustServerCertificate=False;Application Name=DailyReport-AppDb;",
   "Machine")
 ```
 
