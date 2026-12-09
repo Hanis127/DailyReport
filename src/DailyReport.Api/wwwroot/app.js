@@ -154,7 +154,7 @@ async function importWorkbook() {
     renderRows();
     const sheetSummary = result.sheets.map(sheet => `${sheet.name}: ${sheet.rowCount} rows`).join(" · ");
     caption.textContent = `${importedWorkbook.fileName} · imported locally`;
-    setStatus(`Imported ${result.sheetCount} worksheets into this running app. ${sheetSummary}`);
+    setStatus(result.warning || `Imported ${result.sheetCount} worksheets into this running app. ${sheetSummary}`, Boolean(result.warning));
   } catch (error) {
     setStatus(error.message || "Workbook import failed.", true);
   } finally { importButton.disabled = !workbookFile.files.length; }
