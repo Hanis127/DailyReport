@@ -154,7 +154,9 @@ app.MapGet("/api/workbooks/export-source", (HttpContext context, ImportedWorkboo
 });
 
 app.MapGet("/api/workbooks/imported", (ImportedWorkbookStore workbookStore) =>
-    workbookStore.Current is { } workbook ? Results.Ok(workbook) : Results.NotFound());
+    workbookStore.Current is { } workbook
+        ? Results.Ok(new { workbook.FileName, workbook.ImportedAtUtc, workbook.Sheets })
+        : Results.NotFound());
 
 
 app.MapGet("/api/reports/{year:int}/{month:int}", async (
