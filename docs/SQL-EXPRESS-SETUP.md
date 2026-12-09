@@ -1,0 +1,71 @@
+# SQL Server Express setup for DailyReport
+
+## Decision
+
+Use **SQL Server 2025 Express** on the same Windows Server 2019 machine that hosts the DailyReport IIS site. This is a separate SQL Server instance and a separate application database; it does not replace or modify `DBCZMC01\ACTIN`.
+
+SQL Server 2025 Express is supported on Windows Server 2019. Express is a free edition suitable for small server applications. Its current limits are 50 GB per relational database, 4 CPU cores (or one socket, whichever is lower), and 1,410 MB buffer pool memory. DailyReport's own data (manual values, cell notes, audit history) should be far below the database-size limit.
+
+Official Microsoft references:
+- [SQL Server 2025 hardware and software requirements](https://learn.microsoft.com/en-us/sql/sql-server/install/hardware-and-software-requirements-for-installing-sql-server-2025?view=sql-server-ver17)
+- [SQL Server 2025 editions and limits](https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-latest?view=sql-server-ver17)
+- [Microsoft SQL Server licensing guidance](https://www.microsoft.com/licensing/guidance/sql)
+
+## Installation target
+
+Install the **Database Engine Services** feature only. Recommended instance name: `DAILYREPORT` (named instance), to avoid colliding with any other SQL Server instance on the machine.
+
+During setup:
+1. Select a new standalone SQL Server installation.
+2. Select SQL Server Express and Database Engine Services.
+3. Use the named instance `DAILYREPORT`.
+4. Use Windows Authentication mode; do not enable SQL logins unless company policy requires them.
+5. Add the designated DailyReport service account (the identity configured for the IIS application pool) as a SQL Server administrator during initial provisioning, or have a DBA create the database and grant the required database permissions.
+6. After installation, install current SQL Server updates and SQL Server Management Studio (SSMS) separately if needed for administration.
+7. Keep SQL Server network access local to the host. The web application and database run on the same server, so do not open TCP 1433 or the SQL Browser service to the corporate network for DailyReport.
+
+Do not install SQL Server Express on `DBCZMC01` as part of this plan. Do not change the existing production SQL Server instance.
+
+## Create the application database
+
+Using SSMS while connected to `localhost\DAILYREPORT`, create a database named `DailyReport`. Use the default data/log locations unless the server storage policy specifies dedicated locations.
+
+Then select the new `DailyReport` database and execute, in order:
+1. `database/app-database-schema.sql`
+2. `database/cell-notes-schema.sql`
+
+**Verify the database selector says `DailyReport` before running either script. Never run these scripts in `ACTIN`, on `DBCZMC01`, or in any MES database.** The cell-note script includes an explicit ACTIN guard; the manual-entry script relies on operator selection and its header warning.
+
+## Runtime permissions
+
+The IIS application pool runs under the designated domain service account. Windows Integrated Authentication can use that same process identity for both database connections:
+
+- On `DBCZMC01.ACTIN`: the existing MES account gets only the approved `EXECUTE` permission on `dbo.DailyOeeReport` (plus narrowly scoped reads only if the procedure's ownership chain requires them). No write, DDL, `db_datawriter`, or `db_owner` permissions.
+- On the local `DailyReport` database: map that Windows account to a database user and grant the application permissions only on its own tables. Grant `SELECT, INSERT, UPDATE` on `dbo.ManualEntry` and `dbo.CellNote`; grant `SELECT, INSERT` on `dbo.ManualEntryAudit` and `dbo.CellNoteAudit`. Do not grant audit UPDATE/DELETE.
+
+The account can therefore write to the dedicated application database without gaining any write permission in ACTIN. The two connection strings remain separate and the application rejects ACTIN as the app-database target.
+
+If company policy requires different identities for MES and app-database access, the hosting design must be adjusted before deployment; a single IIS worker process using Integrated Security naturally authenticates as its process identity for both connections.
+
+## Application connection setting
+
+Set the app-database connection string on the Windows Server as a protected machine-level environment variable or through approved protected configuration. Do not commit it to Git:
+
+```powershell
+[Environment]::SetEnvironmentVariable(
+  "DailyReportDb__ConnectionString",
+  "Server=localhost\DAILYREPORT;Database=DailyReport;Integrated Security=True;Encrypt=True;TrustServerCertificate=False;Application Name=DailyReport-AppDb;",
+  "Machine")
+```
+
+This requires SQL Server to present a certificate trusted by the server hosting the application. Install/configure that certificate as part of the server setup; do not turn off certificate validation as a general workaround.
+
+The MES connection remains separately configured as `MesReport__ConnectionString` and continues to point to `DBCZMC01` / `ACTIN`.
+
+## Backups and operations
+
+- Configure a daily full backup of `DailyReport` to an approved location that is not the SQL data directory itself.
+- Retain backups according to company policy and periodically test a restore to a non-production test database.
+- Monitor database size and SQL Express memory/CPU usage.
+- Include the database backup in the DailyReport recovery procedure. Backing up the IIS publish folder alone is not sufficient.
+- Document SQL Express instance name, service account, backup location, and restore procedure in internal operations documentation. Do not store passwords or secrets there.
