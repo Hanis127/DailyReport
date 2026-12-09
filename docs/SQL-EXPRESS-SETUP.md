@@ -33,6 +33,7 @@ Using SSMS while connected to `localhost\DAILYREPORT`, create a database named `
 Then select the new `DailyReport` database and execute, in order:
 1. `database/app-database-schema.sql`
 2. `database/cell-notes-schema.sql`
+3. `database/dailyreport-app-role.sql` to create the least-privilege runtime role
 
 **Verify the database selector says `DailyReport` before running either script. Never run these scripts in `ACTIN`, on `DBCZMC01`, or in any MES database.** The cell-note script includes an explicit ACTIN guard; the manual-entry script relies on operator selection and its header warning.
 
@@ -43,7 +44,7 @@ The IIS application pool runs under the designated domain service account. Windo
 - On `DBCZMC01.ACTIN`: the existing MES account gets only the approved `EXECUTE` permission on `dbo.DailyOeeReport` (plus narrowly scoped reads only if the procedure's ownership chain requires them). No write, DDL, `db_datawriter`, or `db_owner` permissions.
 - On the local `DailyReport` database: map that Windows account to a database user and grant the application permissions only on its own tables. Grant `SELECT, INSERT, UPDATE` on `dbo.ManualEntry` and `dbo.CellNote`; grant `SELECT, INSERT` on `dbo.ManualEntryAudit` and `dbo.CellNoteAudit`. Do not grant audit UPDATE/DELETE.
 
-The account can therefore write to the dedicated application database without gaining any write permission in ACTIN. The two connection strings remain separate and the application rejects ACTIN as the app-database target.
+Run `database/dailyreport-app-role.sql` in `DailyReport` to create and grant the least-privilege role, then add the IIS service account's database user to `DailyReportAppRole` as shown in the script comments. The account can therefore write to the dedicated application database without gaining any write permission in ACTIN. The two connection strings remain separate and the application rejects ACTIN as the app-database target.
 
 If company policy requires different identities for MES and app-database access, the hosting design must be adjusted before deployment; a single IIS worker process using Integrated Security naturally authenticates as its process identity for both connections.
 
