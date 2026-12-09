@@ -8,7 +8,8 @@ using Microsoft.Extensions.Options;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks()
+    .AddCheck<DailyReportDatabaseHealthCheck>("dailyreport-database", tags: ["database"]);
 builder.Services.Configure<MesReportOptions>(
     builder.Configuration.GetSection(MesReportOptions.SectionName));
 builder.Services.AddScoped<IMesReportReader, SqlMesReportReader>();
@@ -22,6 +23,10 @@ app.UseExceptionHandler();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapHealthChecks("/health").AllowAnonymous();
+app.MapHealthChecks("/health/database", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("database")
+}).AllowAnonymous();
 app.MapPost("/api/workbooks/import", async (
     HttpRequest request,
     ImportedWorkbookStore workbookStore,
