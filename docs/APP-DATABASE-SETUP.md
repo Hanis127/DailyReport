@@ -6,7 +6,7 @@ This schema is for a dedicated database owned by DailyReport, separate from the 
 
 - Do **not** run `database/app-database-schema.sql` against `DBCZMC01`, `ACTIN`, or any production MES database.
 - Provision a separate database (for example `DailyReport`) through the DBA-approved process, then execute this script only in that database.
-- The script creates the app's manual-entry and audit tables. It contains no connection credentials and does not create or alter any MES objects.
+- `database/app-database-schema.sql` creates the app's manual-entry and audit tables. `database/cell-notes-schema.sql` creates cell-note and cell-note audit tables; run it only after confirming the dedicated DailyReport database is selected. It contains no connection credentials and does not create or alter any MES objects.
 - The runtime application should use two distinct connection strings and SQL identities: a least-privilege read-only identity for the approved MES reporting procedure, and a write-capable identity restricted to the DailyReport database.
 - The runtime identity should not be allowed to update/delete audit rows. Grant permissions separately during deployment; the schema script intentionally does not grant cross-database access.
 
@@ -14,6 +14,8 @@ This schema is for a dedicated database owned by DailyReport, separate from the 
 
 - `dbo.ManualEntry`: one record per report date + workplace, nullable workbook manual fields, monotonically increasing revision, creator and updater identity/timestamps.
 - `dbo.ManualEntryAudit`: append-only snapshots of previous and new values, operation, revision and actor, indexed by report key and newest audit id.
+- `dbo.CellNote`: one note per semantic report cell, with revision and creator/updater metadata. Its unique key uses normalized computed columns so nullable address components do not permit duplicate logical addresses.
+- `dbo.CellNoteAudit`: append-only previous/new note text snapshots, operation, revision and actor.
 
 The schema is an initial persistence foundation. The transactional store must still enforce create-only vs expected-revision update semantics, increment revisions, derive actor identity from authenticated server context, and write the entry plus audit snapshot atomically. Do not expose write endpoints until authentication and authorization are in place.
 
