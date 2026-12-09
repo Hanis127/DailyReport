@@ -6,8 +6,8 @@ NEVER run against DBCZMC01.ACTIN or any production MES database.
 SET NOCOUNT ON;
 GO
 
-IF DB_NAME() = N'ACTIN'
-    THROW 51000, 'Refusing to create DailyReport cell-note tables in ACTIN.', 1;
+IF DB_NAME() <> N'DailyReport'
+    THROW 51000, 'Refusing to create DailyReport cell-note tables outside the DailyReport database.', 1;
 GO
 
 IF OBJECT_ID(N'dbo.CellNote', N'U') IS NULL
@@ -21,7 +21,7 @@ BEGIN
         WorkplaceKey nvarchar(120) NULL,
         FieldKey nvarchar(40) NOT NULL,
         ScopeKey nvarchar(120) NULL,
-        AddressDate AS ISNULL(ReportDate, CONVERT(date, '00010101')) PERSISTED,
+        AddressDate AS ISNULL(ReportDate, CONVERT(date, '00010101', 112)) PERSISTED,
         AddressWorkplace AS ISNULL(WorkplaceKey, N'') PERSISTED,
         AddressScope AS ISNULL(ScopeKey, N'') PERSISTED,
         NoteText nvarchar(4000) NOT NULL,
