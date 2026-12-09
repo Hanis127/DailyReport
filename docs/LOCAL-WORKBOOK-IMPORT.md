@@ -32,3 +32,7 @@ The UI provides two export actions:
 
 - **Export sheet CSV** exports the currently visible grid, including the displayed header and current search-filtered rows. CSV uses semicolon delimiters and UTF-8 BOM for Czech Excel compatibility.
 - **Download Excel** downloads the original imported workbook unchanged. It is not an export of web edits; the inspection view is currently read-only.
+
+## Formatting fallback
+
+Reading cell formatting is best-effort. If ClosedXML cannot interpret a workbook's formatting, the API still keeps the successfully read worksheet values and reports a warning in the UI. The detailed formatting exception is written to the DailyReport server log. A failure in the primary ExcelDataReader value pass is logged as an import error and the UI directs the developer to that log.
