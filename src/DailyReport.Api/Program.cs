@@ -1,4 +1,5 @@
 using DailyReport.Api.Data;
+using DailyReport.Api.Api;
 using ExcelDataReader;
 using ClosedXML.Excel;
 using System.Text;
@@ -205,5 +206,7 @@ app.MapGet("/api/reports/{year:int}/{month:int}", async (
     var rows = await reportReader.ReadMonthAsync(year, month, cancellationToken);
     return Results.Ok(rows);
 });
+
+app.MapReportInputEndpoints();
 
 app.Run();
