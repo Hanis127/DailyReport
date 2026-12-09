@@ -5,7 +5,7 @@ This guide targets Windows Server 2019 on the same trusted network as `DBCZMC01`
 ## Security boundaries
 
 - **Never run DailyReport application database schema scripts against `ACTIN`.** They belong only in the dedicated application database.
-- The MES SQL identity must be read-only and granted only the approved stored procedure execution permission (plus narrowly scoped underlying reads if the procedure's ownership chain requires them). Do not grant `db_datawriter`, `db_owner`, or DDL rights.
+- The existing MES SQL login is `report`. It must be able to execute only the approved reporting procedure (and any narrowly scoped underlying reads required by its ownership chain), but must not write to `ACTIN` or alter production objects. Verify its actual grants with the DBA; if it has broader rights, reduce them before deployment.
 - Use a separate connection string for the DailyReport application database, targeting the local SQL Express instance. It may use the same IIS process identity, but its SQL permissions must be limited to the DailyReport database and its tables.
 - Do not place credentials in source control, `appsettings.json`, browser code, logs, or deployment artifacts.
 - Keep the server and database connections on the internal network; expose the web UI only through approved internal HTTPS access.
@@ -32,17 +32,17 @@ SQL Server Express is already installed locally on the Windows Server as the nam
 
 ## SQL Server identity and connection
 
-Prefer Windows Integrated Authentication. Configure the MES connection through environment variables or protected server configuration, for example:
+The MES connection uses SQL Server authentication with the existing SQL login `report`. Configure the connection through protected server configuration; do not put the password in Git or deployment files. Example with a placeholder (replace only on the server with a secret supplied securely):
 
 ```powershell
 [Environment]::SetEnvironmentVariable(
   "MesReport__ConnectionString",
-  "Server=DBCZMC01;Database=ACTIN;Integrated Security=True;Encrypt=True;TrustServerCertificate=False;Application Name=DailyReport-MES-Reader;",
+  "Server=DBCZMC01;Database=ACTIN;User ID=report;Password=<secret-from-protected-configuration>;Encrypt=True;TrustServerCertificate=False;Application Name=DailyReport-MES-Reader;",
   "Machine")
 [Environment]::SetEnvironmentVariable("MesReport__CommandTimeoutSeconds", "60", "Machine")
 ```
 
-The IIS worker process must run as the identity authorized by the DBA on SQL Server. If a gMSA is used, configure the app pool to use it and verify the SQL Server service can authenticate it. Do not weaken certificate validation to work around TLS issues; install/trust the correct SQL Server certificate instead.
+The IIS worker process identity is independent of the SQL login used by the MES connection. Do not use the SQL login as an IIS Windows identity. Do not weaken certificate validation to work around TLS issues; install/trust the correct SQL Server certificate instead.
 
 The expected MES procedure is fixed in application code/config validation as `dbo.DailyOeeReport`; it receives `@calendar_start` and `@calendar_end` for the selected month. The app must not use ad-hoc SQL against `ACTIN`.
 
