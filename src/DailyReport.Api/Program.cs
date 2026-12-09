@@ -1,4 +1,6 @@
-using DailyReport.Api.Data;\nusing ExcelDataReader;\nusing System.Text;
+using DailyReport.Api.Data;
+using ExcelDataReader;
+using System.Text;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,7 +11,8 @@ builder.Services.Configure<MesReportOptions>(
     builder.Configuration.GetSection(MesReportOptions.SectionName));
 builder.Services.AddScoped<IMesReportReader, SqlMesReportReader>();
 builder.Services.AddScoped<IManualEntryStore, SqlManualEntryStore>();
-builder.Services.AddScoped<ICellNoteStore, SqlCellNoteStore>();\nbuilder.Services.AddSingleton<ImportedWorkbookStore>();
+builder.Services.AddScoped<ICellNoteStore, SqlCellNoteStore>();
+builder.Services.AddSingleton<ImportedWorkbookStore>();
 
 var app = builder.Build();
 
@@ -30,7 +33,7 @@ app.MapPost("/api/workbooks/import", async (
 
     var fileName = Uri.UnescapeDataString(request.Headers["X-File-Name"].ToString());
     var extension = Path.GetExtension(fileName);
-    if (extension is not (".xlsx" or ".xlsm" or ".xls"))
+    if (extension.ToLowerInvariant() is not (".xlsx" or ".xlsm" or ".xls"))
     {
         return Results.BadRequest(new { error = "Choose an .xlsx, .xlsm or .xls workbook." });
     }
