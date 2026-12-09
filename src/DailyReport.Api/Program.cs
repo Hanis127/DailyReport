@@ -13,6 +13,8 @@ builder.Services.AddScoped<IManualEntryStore, SqlManualEntryStore>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.MapHealthChecks("/health");
 
 app.MapGet("/api/reports/{year:int}/{month:int}", async (
