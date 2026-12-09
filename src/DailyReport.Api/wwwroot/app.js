@@ -291,6 +291,11 @@ function renderRows() {
   }
   visibleCount.textContent = `${displayRows.length.toLocaleString()} rows`;
 }
+function excelPercentText(value) {
+  if (value === null || value === undefined || value === "") return "";
+  const n = typeof value === "number" ? value : Number(String(value).replace(",", "."));
+  return Number.isFinite(n) ? `${(n * 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%` : String(value);
+}
 function applyExcelConditionalFormatting(rowCells, rowElement) {
   // Workbook's repeated rules evaluated against each data row.
   const raw = col => rowCells[col - 1];
@@ -328,7 +333,7 @@ function renderImportedSheet(name, query) {
   for (const item of displayRows) {
     const tr = document.createElement("tr");
     for (let column = 0; column < maxColumns; column++) {
-      const td = makeCell(item.cells[column] ?? "");
+      const rawValue = item.cells[column] ?? "";\n      const percentColumns = [5, 7, 9, 10, 11, 12, 13, 14, 15, 16];\n      const td = makeCell(percentColumns.includes(column + 1) ? excelPercentText(rawValue) : rawValue);
       applyCellStyle(td, sheet.styles?.[item.index]?.[column]);
       if (sheet.columnWidths?.[column]) td.style.minWidth = `${Math.max(48, Math.min(300, sheet.columnWidths[column] * 7))}px`;
       tr.append(td);
