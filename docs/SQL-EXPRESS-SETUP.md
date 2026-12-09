@@ -35,7 +35,7 @@ Then select the new `DailyReport` database and execute, in order:
 2. `database/cell-notes-schema.sql`
 3. `database/dailyreport-app-role.sql` to create the least-privilege runtime role
 
-**Verify the database selector says `DailyReport` before running either script. Never run these scripts in `ACTIN`, on `DBCZMC01`, or in any MES database.** The cell-note script includes an explicit ACTIN guard; the manual-entry script relies on operator selection and its header warning.
+After creation, select `DailyReport` in SSMS and execute all three schema/role scripts there. **Never run these scripts in `ACTIN`, on `DBCZMC01`, or in any MES database.** The cell-note script includes an explicit ACTIN guard; the manual-entry script relies on operator selection and its header warning.
 
 ## Runtime permissions
 
