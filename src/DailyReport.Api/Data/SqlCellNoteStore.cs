@@ -73,8 +73,8 @@ public sealed class SqlCellNoteStore(IConfiguration configuration) : ICellNoteSt
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException("DailyReport application database is not configured. Set DailyReportDb:ConnectionString.");
         var builder = new SqlConnectionStringBuilder(connectionString);
-        if (string.Equals(builder.InitialCatalog, "ACTIN", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("DailyReport application connection must not target the production ACTIN database.");
+        if (!string.Equals(builder.InitialCatalog, "DailyReport", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("DailyReport application connection must target only the dedicated DailyReport database.");
         var connection = new SqlConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
         return connection;
