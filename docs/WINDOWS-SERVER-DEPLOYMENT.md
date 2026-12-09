@@ -10,15 +10,19 @@ This guide targets a Windows Server host on the same trusted network as `DBCZMC0
 - Do not place credentials in source control, `appsettings.json`, browser code, logs, or deployment artifacts.
 - Keep the server and database connections on the internal network; expose the web UI only through approved internal HTTPS access.
 
-## Important: authentication is not implemented in the app yet
+## Windows authentication
 
-IIS Windows Authentication can be configured at the hosting layer, but the current application has not yet implemented application-level authentication/authorization or role checks for report editing and note endpoints. **Do not expose the current app to general company users or enable write endpoints until this is implemented and tested.** The app's workbook import endpoint is currently loopback-only, so remote browser upload will be rejected by design. These are implementation gaps, not IIS configuration problems.
+The API now uses ASP.NET Core Negotiate authentication and a fallback authorization policy: API endpoints require an authenticated Windows identity by default. `/health` is intentionally anonymous. The project is configured for IIS out-of-process hosting so the Negotiate handler can process Windows authentication forwarded by IIS.
+
+In IIS, install/enable the **Windows Authentication** role service for the site, enable Windows Authentication, and disable Anonymous Authentication. Keep the site internal and use HTTPS. Confirm the application pool identity can access required network resources. The browser should be on a domain-connected workstation and use an organization-supported browser policy for intranet integrated authentication.
+
+`GET /api/session` returns only whether the request is authenticated and the server-provided Windows account name. The API does not trust a username supplied by the browser. **Role-based edit permissions are not implemented yet**; do not enable manual-entry or cell-note write endpoints or roll this out to general users until role/group mapping and authorization tests are complete. The workbook import endpoint remains loopback-only, so remote browser upload is rejected by design.
 
 ## Recommended hosting
 
 Use IIS with the ASP.NET Core Hosting Bundle matching the application's target .NET runtime. Install the Hosting Bundle on the server, publish the API from a trusted build machine, and deploy the published output to a dedicated directory such as `C:\inetpub\DailyReport`. Do not deploy the source tree or development secrets.
 
-Create an IIS site/application pool dedicated to DailyReport. Use **No Managed Code** for the application pool, set its identity to a dedicated domain service account (or a gMSA where supported), and grant that identity read/execute access to the deployment directory. Grant write access only to explicitly designated application data/log directories if the deployment requires it. Do not run the app pool as LocalSystem or a domain administrator.
+Create an IIS site/application pool dedicated to DailyReport. Use **No Managed Code** for the application pool, set its identity to a dedicated domain service account (or a gMSA where supported), and grant that identity read/execute access to the deployment directory. Configure the site authentication settings as described above; do not enable anonymous access to API endpoints. Grant write access only to explicitly designated application data/log directories if the deployment requires it. Do not run the app pool as LocalSystem or a domain administrator.
 
 Configure HTTPS with an internal certificate and require authenticated network access according to company policy. Restrict inbound firewall access to the intended internal clients and HTTPS port. Disable public internet exposure unless separately approved and secured.
 
