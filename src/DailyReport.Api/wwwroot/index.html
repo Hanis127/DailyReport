@@ -51,13 +51,9 @@
         </div>
       </div>
 
-      <nav class="view-tabs" aria-label="Report views">
-        <button id="daily-view" class="view-tab active" type="button" aria-pressed="true">Daily sheets</button>
-        <button id="monthly-view" class="view-tab" type="button" aria-pressed="false">Měsíční · Monthly</button>
+      <nav id="sheet-tabs" class="sheet-tabs" aria-label="Workbook sheets">
+        <span class="muted">Load a month to display workbook sheets.</span>
       </nav>
-      <div id="day-tabs" class="day-tabs" aria-label="Days in selected month">
-        <span class="muted">Load a month to display daily sheets.</span>
-      </div>
       <div id="report-status" class="report-status" role="status" aria-live="polite">Ready to load report.</div>
       <div class="table-wrap">
         <table id="report-table">
