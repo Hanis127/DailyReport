@@ -15,8 +15,8 @@
 - [ ] Agree on exact manual-entry permissions and whether target KPI values can be edited
 - [x] Confirm Windows Server/IIS hosting target and same-network SQL connectivity approach
 - [x] Document Windows Server deployment, service identity, HTTPS, SQL least privilege, publish, and verification steps
-- [x] Add Windows Negotiate authentication, authenticated-by-default API policy, and IIS out-of-process hosting configuration
-- [ ] Add AD group/role mapping and role-specific read/edit permissions with authorization tests before internal user rollout
+- [x] Confirm open internal-network web access without user sign-in or AD role mapping
+- [x] Configure IIS out-of-process hosting and server-side SQL service identity guidance
 
 ## M1 — Backend and data contract
 
@@ -35,7 +35,7 @@
 - [x] Add unit tests for cell-note address, supported field, text, and revision validation
 - [x] Implement transactional cell-note store with revision checks and atomic audit history
 - [x] Register cell-note store in dependency injection
-- [ ] Expose authenticated note read/write API and authorization tests
+- [ ] Expose note read/write API and validation/concurrency tests
 - [ ] Add tests proving MES adapter only invokes the approved read procedure
 
 ## M2 — Excel-like report UI
@@ -48,8 +48,8 @@
 - [x] Match the daily workbook's A:Q column sequence and preserve MES source workplace ordering
 - [ ] Verify and reproduce MP summary rows and exact work-center row ordering against all workbook rows
 - [x] Display initial MES-fed fields as read-only from the approved report API
-- [ ] Show app-owned manual fields as editable after authenticated persistence endpoints exist
-- [ ] Match target/KPI display and workbook formatting conventions\n- [ ] Implement authenticated Ruční_zadání editing and import/maintenance workflow for nové_targety
+- [ ] Show app-owned manual fields as editable after persistence endpoints exist
+- [ ] Match target/KPI display and workbook formatting conventions\n- [ ] Implement Ruční_zadání editing and import/maintenance workflow for nové_targety
 - [ ] Cell note marker, context-menu/touch affordance, note editor, and display behavior
 - [ ] Autosave indicator, validation, and error recovery
 - [ ] Accessible keyboard navigation and practical grid editing
@@ -73,7 +73,7 @@
 ## M5 — Deployment and acceptance
 
 - [ ] Internal deployment instructions and configuration template
-- [ ] HTTPS, authentication, backups, logging, and recovery
+- [ ] HTTPS, internal network restrictions, backups, logging, and recovery
 - [ ] Validate least-privilege SQL permissions with DBA
 - [ ] User acceptance testing against real report workflow
 - [ ] Confirm production ACTIN remains read-only throughout testing
