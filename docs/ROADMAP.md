@@ -15,7 +15,8 @@
 - [ ] Agree on exact manual-entry permissions and whether target KPI values can be edited
 - [x] Confirm Windows Server/IIS hosting target and same-network SQL connectivity approach
 - [x] Document Windows Server deployment, service identity, HTTPS, SQL least privilege, publish, and verification steps
-- [ ] Implement application authentication/authorization and role checks before internal user rollout
+- [x] Add Windows Negotiate authentication, authenticated-by-default API policy, and IIS out-of-process hosting configuration
+- [ ] Add AD group/role mapping and role-specific read/edit permissions with authorization tests before internal user rollout
 
 ## M1 — Backend and data contract
 
@@ -35,7 +36,6 @@
 - [x] Implement transactional cell-note store with revision checks and atomic audit history
 - [x] Register cell-note store in dependency injection
 - [ ] Expose authenticated note read/write API and authorization tests
-- [ ] Add authenticated note read/write API and authorization tests
 - [ ] Add tests proving MES adapter only invokes the approved read procedure
 
 ## M2 — Excel-like report UI
