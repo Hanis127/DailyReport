@@ -26,8 +26,8 @@ The transactional stores enforce create-only vs expected-revision update semanti
 
 1. Use the installed SQL Server Express instance `localhost\\SQLEXPRESS` and create a separate `DailyReport` database with `database/create-dailyreport-database.sql`. See [SQL Express setup](SQL-EXPRESS-SETUP.md).
 2. Execute the app schema scripts only in the `DailyReport` database, in this order: `app-database-schema.sql`, `cell-notes-schema.sql`, then `dailyreport-app-role.sql`.
-3. Map the IIS app-pool domain identity to a database user in `DailyReport`.
-4. Create the Windows login/database user for the IIS app-pool identity and add it to `DailyReportAppRole`; the role script grants table-level access and denies audit UPDATE/DELETE.
-5. Configure `DailyReportDb__ConnectionString` outside source control, targeting only the local `DailyReport` database.
-6. Separately verify that the MES identity can execute only `dbo.DailyOeeReport` in `ACTIN` and cannot write to or alter production objects.
+3. On `localhost\\SQLEXPRESS`, create a separate SQL Server login named `DailyReportApp` (SQL Server Authentication) with a strong unique password.
+4. Map that login to a database user named `DailyReportApp` in `DailyReport` and add it to `DailyReportAppRole`; do not map it to `ACTIN`. The role grants table-level access and denies audit UPDATE/DELETE.
+5. Configure `DailyReportDb__ConnectionString` outside source control using `User ID=DailyReportApp` and the protected password, targeting only `DailyReport`.
+6. Separately verify that the MES SQL login `report` can execute the approved `dbo.DailyOeeReport` procedure and cannot write to or alter production objects.
 7. Configure scheduled backups and test restore of the app database.
