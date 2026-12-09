@@ -4,11 +4,15 @@ This guide targets a Windows Server host on the same trusted network as `DBCZMC0
 
 ## Security boundaries
 
-- **Never run the DailyReport application database schema scripts against `ACTIN`.** They belong only in the dedicated application database.
+- **Never run DailyReport application database schema scripts against `ACTIN`.** They belong only in the dedicated application database.
 - The MES SQL identity must be read-only and granted only the approved stored procedure execution permission (plus narrowly scoped underlying reads if the procedure's ownership chain requires them). Do not grant `db_datawriter`, `db_owner`, or DDL rights.
 - Use a separate identity and connection string for the DailyReport application database, with only the permissions needed by its tables.
 - Do not place credentials in source control, `appsettings.json`, browser code, logs, or deployment artifacts.
 - Keep the server and database connections on the internal network; expose the web UI only through approved internal HTTPS access.
+
+## Important: authentication is not implemented in the app yet
+
+IIS Windows Authentication can be configured at the hosting layer, but the current application has not yet implemented application-level authentication/authorization or role checks for report editing and note endpoints. **Do not expose the current app to general company users or enable write endpoints until this is implemented and tested.** The app's workbook import endpoint is currently loopback-only, so remote browser upload will be rejected by design. These are implementation gaps, not IIS configuration problems.
 
 ## Recommended hosting
 
@@ -43,12 +47,12 @@ Provision a separate database, for example `DailyReport`, on the approved SQL Se
 From a build environment with the required .NET SDK:
 
 ```powershell
-dotnet restore DailyReport.sln
-dotnet test DailyReport.sln --configuration Release
+dotnet restore src/DailyReport.Api/DailyReport.Api.csproj
+dotnet test tests/DailyReport.Api.Tests/DailyReport.Api.Tests.csproj --configuration Release
 dotnet publish src/DailyReport.Api/DailyReport.Api.csproj --configuration Release --output .\publish
 ```
 
-Copy the published output to the server deployment directory, set protected machine-level configuration, configure the IIS site/application pool, and start the site. Adapt solution/project paths if the repository's current layout differs.
+Copy the published output to the server deployment directory, set protected machine-level configuration, configure the IIS site/application pool, and start the site. Do not copy the repository's source tree or secrets. Keep a backup of the last known-good published directory for rollback.
 
 ## Verification checklist
 
