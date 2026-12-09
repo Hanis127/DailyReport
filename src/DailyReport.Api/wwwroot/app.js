@@ -291,6 +291,20 @@ function renderRows() {
   }
   visibleCount.textContent = `${displayRows.length.toLocaleString()} rows`;
 }
+function applyExcelConditionalFormatting(rowCells, rowElement) {
+  // Workbook's repeated rules evaluated against each data row.
+  const raw = col => rowCells[col - 1];
+  const num = col => { const v = raw(col); if (v == null || v === "") return null; const n = typeof v === "number" ? v : Number(String(v).replace("%", "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
+  const paint = (col, color) => { if (rowElement.cells[col - 1]) rowElement.cells[col - 1].style.backgroundColor = color; };
+  const gray = "#D9D9D9", yellow = "#FFF2CC", red = "#F4CCCC", green = "#D9EAD3", blue = "#CFE2F3";
+  if (String(raw(4) ?? "").trim() === "Není naplánována směna v MES") [...rowElement.cells].forEach(td => td.style.backgroundColor = gray);
+  const h = num(8), f = num(6), k = num(11), j = num(10), m = num(13), o = num(15);
+  if (h !== null) paint(8, Math.abs(h) > 0.025 ? red : Math.abs(h) <= 0.015 ? green : blue);
+  if (f !== null) paint(6, Math.abs(f) < 0.8 ? red : Math.abs(f) >= 1 ? green : blue);
+  if (k !== null && j !== null) paint(11, k > j ? green : k < 0.9 * j ? red : blue);
+  if (m !== null && h !== null && m + h > 1.0001) paint(13, yellow);
+  if (o !== null && o > 1) paint(15, yellow);
+}
 function renderImportedSheet(name, query) {
   const sheet = importedWorkbook.sheets.find(item => item.name === name);
   if (!sheet) { renderPlaceholder("Worksheet not found in imported workbook."); return; }
@@ -319,6 +333,7 @@ function renderImportedSheet(name, query) {
       if (sheet.columnWidths?.[column]) td.style.minWidth = `${Math.max(48, Math.min(300, sheet.columnWidths[column] * 7))}px`;
       tr.append(td);
     }
+    applyExcelConditionalFormatting(item.cells, tr);
     rowsBody.append(tr);
   }
   if (!displayRows.length) renderPlaceholder("No cells match the search.");
