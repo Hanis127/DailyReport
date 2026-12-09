@@ -15,7 +15,7 @@ This schema is for a dedicated database owned by DailyReport, separate from the 
 
 - `dbo.ManualEntry`: one record per report date + workplace, nullable workbook manual fields, monotonically increasing revision, creator and updater identity/timestamps.
 - `dbo.ManualEntryAudit`: append-only snapshots of previous and new values, operation, revision and actor, indexed by report key and newest audit id.
-- `dbo.CellNote`: one note per semantic report cell, with revision and creator/updater metadata. Its unique key uses normalized computed columns so nullable address components do not permit duplicate logical addresses.
+- `dbo.CellNote`: one note per semantic report cell, with revision and creator/updater metadata. Its unique index covers the original nullable address columns directly; matching NULL key values are treated as equal for uniqueness, so duplicate logical addresses are prevented without computed columns.
 - `dbo.CellNoteAudit`: append-only previous/new note text snapshots, operation, revision and actor.
 
 Because the web UI is intentionally open to employees on the internal network without individual sign-in, the application cannot reliably identify the human who made a change. Until a separate identity mechanism is approved, audit attribution must use a clear shared actor label (for example `internal-user`), not a fabricated Windows username. The IIS process identity is used only for SQL connectivity and is not the human editor.
