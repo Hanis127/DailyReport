@@ -13,7 +13,9 @@
 - [ ] Inspect workbook VBA, hidden names, external links, and full formula/validation ranges
 - [ ] Confirm filename/date mismatch (report filename February but daily sheets are March)
 - [ ] Agree on exact manual-entry permissions and whether target KPI values can be edited
-- [ ] Confirm authentication and internal hosting requirements
+- [x] Confirm Windows Server/IIS hosting target and same-network SQL connectivity approach
+- [x] Document Windows Server deployment, service identity, HTTPS, SQL least privilege, publish, and verification steps
+- [ ] Implement application authentication/authorization and role checks before internal user rollout
 
 ## M1 — Backend and data contract
 
