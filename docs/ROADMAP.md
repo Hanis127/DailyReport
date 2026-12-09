@@ -13,7 +13,9 @@
 - [ ] Inspect workbook VBA, hidden names, external links, and full formula/validation ranges
 - [ ] Confirm filename/date mismatch (report filename February but daily sheets are March)
 - [ ] Agree on exact manual-entry permissions and whether target KPI values can be edited
-- [x] Confirm Windows Server/IIS hosting target and same-network SQL connectivity approach
+- [x] Confirm Windows Server 2019/IIS hosting target and same-network SQL connectivity approach
+- [x] Select SQL Server 2025 Express as the free local application-database engine
+- [x] Document SQL Express installation, app database provisioning, permissions, and backup plan
 - [x] Document Windows Server deployment, service identity, HTTPS, SQL least privilege, publish, and verification steps
 - [x] Confirm open internal-network web access without user sign-in or AD role mapping
 - [x] Configure IIS out-of-process hosting and server-side SQL service identity guidance
@@ -72,7 +74,9 @@
 
 ## M5 — Deployment and acceptance
 
-- [ ] Internal deployment instructions and configuration template
+- [x] Internal deployment instructions and configuration template
+- [ ] Install SQL Server Express on the Windows Server and provision the DailyReport database
+- [ ] Configure IIS site, app pool identity, and protected connection settings
 - [ ] HTTPS, internal network restrictions, backups, logging, and recovery
 - [ ] Validate least-privilege SQL permissions with DBA
 - [ ] User acceptance testing against real report workflow
