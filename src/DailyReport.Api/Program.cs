@@ -9,6 +9,7 @@ builder.Services.Configure<MesReportOptions>(
     builder.Configuration.GetSection(MesReportOptions.SectionName));
 builder.Services.AddScoped<IMesReportReader, SqlMesReportReader>();
 builder.Services.AddScoped<IManualEntryStore, SqlManualEntryStore>();
+builder.Services.AddScoped<ICellNoteStore, SqlCellNoteStore>();
 
 var app = builder.Build();
 
