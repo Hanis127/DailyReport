@@ -1,6 +1,9 @@
 const monthInput = document.querySelector("#report-month");
 const loadButton = document.querySelector("#load-report");
-const refreshButton = document.querySelector("#refresh-report");\nconst previousMonthButton = document.querySelector("#previous-month");\nconst nextMonthButton = document.querySelector("#next-month");\nconst workplaceSearch = document.querySelector("#workplace-search");
+const refreshButton = document.querySelector("#refresh-report");
+const previousMonthButton = document.querySelector("#previous-month");
+const nextMonthButton = document.querySelector("#next-month");
+const workplaceSearch = document.querySelector("#workplace-search");
 const dayFilter = document.querySelector("#day-filter");
 const statusBox = document.querySelector("#report-status");
 const rowsBody = document.querySelector("#report-rows");
@@ -8,10 +11,14 @@ const caption = document.querySelector("#report-caption");
 const visibleCount = document.querySelector("#visible-count");
 let reportRows = [];
 
-const now = new Date();\nmonthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+const now = new Date();
+monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 loadButton.addEventListener("click", loadReport);
 refreshButton.addEventListener("click", loadReport);
-dayFilter.addEventListener("change", renderRows);\nworkplaceSearch.addEventListener("input", renderRows);\npreviousMonthButton.addEventListener("click", () => shiftMonth(-1));\nnextMonthButton.addEventListener("click", () => shiftMonth(1));
+dayFilter.addEventListener("change", renderRows);
+workplaceSearch.addEventListener("input", renderRows);
+previousMonthButton.addEventListener("click", () => shiftMonth(-1));
+nextMonthButton.addEventListener("click", () => shiftMonth(1));
 monthInput.addEventListener("keydown", event => {
   if (event.key === "Enter") loadReport();
 });
@@ -39,11 +46,18 @@ function formatDate(value) {
 }
 
 function dateKey(value) {
-  if (!value) return "";
-  return String(value).slice(0, 10);
+  return value ? String(value).slice(0, 10) : "";
 }
 
-function shiftMonth(delta) {\n  if (!/^\\d{4}-\\d{2}$/.test(monthInput.value)) return;\n  const [year, month] = monthInput.value.split("-").map(Number);\n  const next = new Date(year, month - 1 + delta, 1);\n  monthInput.value = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;\n  loadReport();\n}\n\nasync function loadReport() {
+function shiftMonth(delta) {
+  if (!/^\d{4}-\d{2}$/.test(monthInput.value)) return;
+  const [year, month] = monthInput.value.split("-").map(Number);
+  const next = new Date(year, month - 1 + delta, 1);
+  monthInput.value = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
+  loadReport();
+}
+
+async function loadReport() {
   const selected = monthInput.value;
   if (!/^\d{4}-\d{2}$/.test(selected)) {
     setStatus("Select a valid report month.", true);
@@ -56,7 +70,7 @@ function shiftMonth(delta) {\n  if (!/^\\d{4}-\\d{2}$/.test(monthInput.value)) r
   rowsBody.innerHTML = '<tr><td class="empty-state" colspan="14">Loading report data…</td></tr>';
   try {
     const response = await fetch(`/api/reports/${year}/${month}`, {
-      headers: { "Accept": "application/json" }
+      headers: { Accept: "application/json" }
     });
     if (!response.ok) {
       let detail = `Request failed (${response.status}).`;
@@ -122,12 +136,15 @@ function cell(value, className = "") {
 }
 
 function renderRows() {
-  const filtered = dayFilter.value === "all"
-    ? reportRows
-    : reportRows.filter(row => dateKey(row.planDate) === dayFilter.value);
+  const selectedDay = dayFilter.value;
+  const query = workplaceSearch.value.trim().toLocaleLowerCase();
+  const filtered = reportRows.filter(row =>
+    (selectedDay === "all" || dateKey(row.planDate) === selectedDay) &&
+    (!query || String(row.unitName ?? "").toLocaleLowerCase().includes(query))
+  );
   rowsBody.replaceChildren();
   if (!filtered.length) {
-    rowsBody.innerHTML = '<tr><td class="empty-state" colspan="14">No rows for the selected day.</td></tr>';
+    rowsBody.innerHTML = '<tr><td class="empty-state" colspan="14">No rows match the selected filters.</td></tr>';
   } else {
     for (const row of filtered) {
       const tr = document.createElement("tr");
