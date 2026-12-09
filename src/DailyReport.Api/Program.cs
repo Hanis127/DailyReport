@@ -1,6 +1,7 @@
 using DailyReport.Api.Data;
 using ExcelDataReader;
 using System.Text;
+using System.Net;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +26,9 @@ app.MapPost("/api/workbooks/import", async (
     ImportedWorkbookStore workbookStore,
     CancellationToken cancellationToken) =>
 {
+    if (!IPAddress.IsLoopback(request.HttpContext.Connection.RemoteIpAddress ?? IPAddress.None))
+        return Results.Forbid();
+
     const long maxUploadBytes = 25 * 1024 * 1024;
     if (request.ContentLength is > maxUploadBytes)
     {
