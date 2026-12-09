@@ -87,9 +87,10 @@ app.MapPost("/api/workbooks/import", async (
             return Results.BadRequest(new { error = "The workbook contains no readable worksheets." });
 
         var originalBytes = buffer.ToArray();
-        using (var styleStream = new MemoryStream(originalBytes))
-        using (var styleWorkbook = new XLWorkbook(styleStream))
+        if (extension.Equals(".xlsx", StringComparison.OrdinalIgnoreCase) || extension.Equals(".xlsm", StringComparison.OrdinalIgnoreCase))
         {
+            using var styleStream = new MemoryStream(originalBytes);
+            using var styleWorkbook = new XLWorkbook(styleStream);
             foreach (var sheet in sheets)
             {
                 var worksheet = styleWorkbook.Worksheets.FirstOrDefault(item => item.Name == sheet.Name);
@@ -103,11 +104,14 @@ app.MapPost("/api/workbooks/import", async (
                         var cell = worksheet.Cell(rowIndex + 1, columnIndex + 1);
                         var fill = cell.Style.Fill.BackgroundColor;
                         var font = cell.Style.Font.FontColor;
-                        static string? Hex(XLColor color) => color.ColorType == XLColorType.Color
-                            ? $"#{color.Color.R:X2}{color.Color.G:X2}{color.Color.B:X2}"
-                            : null;
-                        var background = Hex(fill);
-                        var foreground = Hex(font);
+                        static string? Hex(XLColor color, string defaultColor)
+                        {
+                            if (color.ColorType != XLColorType.Color) return null;
+                            var value = $"#{color.Color.R:X2}{color.Color.G:X2}{color.Color.B:X2}";
+                            return value.Equals(defaultColor, StringComparison.OrdinalIgnoreCase) ? null : value;
+                        }
+                        var background = Hex(fill, "#FFFFFF");
+                        var foreground = Hex(font, "#000000");
                         var style = new ImportedCellStyle(
                             background, foreground, cell.Style.Font.Bold, cell.Style.Font.Italic,
                             cell.Style.Alignment.Horizontal == XLAlignmentHorizontalValues.Center,
@@ -145,7 +149,7 @@ app.MapGet("/api/workbooks/export-source", (HttpContext context, ImportedWorkboo
     if (!IPAddress.IsLoopback(context.Connection.RemoteIpAddress ?? IPAddress.None))
         return Results.Forbid();
     return workbookStore.Current is { } workbook
-        ? Results.File(workbook.OriginalBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", workbook.FileName)
+        ? Results.File(workbook.OriginalBytes, "application/octet-stream", workbook.FileName)
         : Results.NotFound();
 });
 
