@@ -12,6 +12,8 @@ const caption = document.querySelector("#report-caption");
 const visibleCount = document.querySelector("#visible-count");
 const workbookFile = document.querySelector("#workbook-file");
 const importButton = document.querySelector("#import-workbook");
+const exportSheetButton = document.querySelector("#export-sheet");
+const exportSourceButton = document.querySelector("#export-source");
 
 let reportRows = [];
 let importedWorkbook = null;
@@ -54,6 +56,8 @@ workbookFile.addEventListener("change", () => {
   if (workbookFile.files.length) setStatus(`Ready to import ${workbookFile.files[0].name}.`);
 });
 importButton.disabled = true;
+exportSheetButton.addEventListener("click", exportCurrentSheetCsv);
+exportSourceButton.addEventListener("click", () => { window.location.href = "/api/workbooks/export-source"; });
 
 function setStatus(message, isError = false) {
   statusBox.textContent = message;
@@ -105,6 +109,8 @@ async function loadReport() {
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("The API returned an unexpected report format.");
     importedWorkbook = null;
+    exportSourceButton.disabled = true;
+    exportSheetButton.disabled = false;
     reportRows = data;
     selectedSheet = "day:" + dateForDay(1);
     renderSheetTabs();
@@ -139,6 +145,8 @@ async function importWorkbook() {
     const loaded = await fetch("/api/workbooks/imported");
     if (!loaded.ok) throw new Error("The imported workbook could not be loaded.");
     importedWorkbook = await loaded.json();
+    exportSourceButton.disabled = false;
+    exportSheetButton.disabled = false;
     reportRows = [];
     selectedSheet = importedWorkbook.sheets.length ? "workbook:" + importedWorkbook.sheets[0].name : null;
     updateSummary();
@@ -156,6 +164,8 @@ async function restoreImportedWorkbook() {
     const response = await fetch("/api/workbooks/imported");
     if (!response.ok) return;
     importedWorkbook = await response.json();
+    exportSourceButton.disabled = false;
+    exportSheetButton.disabled = false;
     if (!importedWorkbook?.sheets?.length) return;
     selectedSheet = "workbook:" + importedWorkbook.sheets[0].name;
     renderSheetTabs();
@@ -222,6 +232,7 @@ function makeCell(value, className = "") {
 function renderRows() {
   rowsHead.replaceChildren(); rowsBody.replaceChildren();
   const query = workplaceSearch.value.trim().toLocaleLowerCase();
+  exportSheetButton.disabled = !selectedSheet;
   if (!selectedSheet) { renderPlaceholder("Import an Excel workbook or load a month of MES data."); return; }
 
   if (selectedSheet.startsWith("workbook:")) {
@@ -282,26 +293,91 @@ function renderRows() {
 function renderImportedSheet(name, query) {
   const sheet = importedWorkbook.sheets.find(item => item.name === name);
   if (!sheet) { renderPlaceholder("Worksheet not found in imported workbook."); return; }
-  setHeading(name, `${sheet.rows.length.toLocaleString()} rows · original cell values from ${importedWorkbook.fileName}`);
+  const headerIndex = findHeaderRow(sheet.rows);
   const maxColumns = Math.max(1, ...sheet.rows.map(row => row.length));
+  const headerValues = headerIndex >= 0 ? sheet.rows[headerIndex] : Array.from({ length: maxColumns }, (_, i) => columnName(i));
+  setHeading(name, `${sheet.rows.length.toLocaleString()} rows · original Excel layout and cell formatting`);
   const header = document.createElement("tr");
-  const rowNumberHeader = document.createElement("th"); rowNumberHeader.textContent = "#"; header.append(rowNumberHeader);
   for (let column = 0; column < maxColumns; column++) {
-    const th = document.createElement("th"); th.textContent = columnName(column); header.append(th);
+    const th = document.createElement("th");
+    th.textContent = String(headerValues[column] ?? "").trim() || columnName(column);
+    applyCellStyle(th, sheet.styles?.[headerIndex]?.[column]);
+    if (sheet.columnWidths?.[column]) th.style.minWidth = `${Math.max(48, Math.min(300, sheet.columnWidths[column] * 7))}px`;
+    header.append(th);
   }
   rowsHead.append(header);
   const matchingRows = sheet.rows.map((cells, index) => ({ cells, index }))
+    .filter(item => item.index !== headerIndex && (headerIndex < 0 || item.index > headerIndex))
     .filter(item => !query || item.cells.some(value => String(value ?? "").toLocaleLowerCase().includes(query)));
   const displayRows = matchingRows.slice(0, 1500);
   for (const item of displayRows) {
     const tr = document.createElement("tr");
-    tr.append(makeCell(item.index + 1, "row-number"));
-    for (let column = 0; column < maxColumns; column++) tr.append(makeCell(item.cells[column] ?? ""));
+    for (let column = 0; column < maxColumns; column++) {
+      const td = makeCell(item.cells[column] ?? "");
+      applyCellStyle(td, sheet.styles?.[item.index]?.[column]);
+      if (sheet.columnWidths?.[column]) td.style.minWidth = `${Math.max(48, Math.min(300, sheet.columnWidths[column] * 7))}px`;
+      tr.append(td);
+    }
     rowsBody.append(tr);
   }
   if (!displayRows.length) renderPlaceholder("No cells match the search.");
   visibleCount.textContent = `${displayRows.length.toLocaleString()} of ${matchingRows.length.toLocaleString()} matching rows`;
+  exportSheetButton.disabled = displayRows.length === 0;
   if (matchingRows.length > 1500) setStatus(`Showing first 1,500 matching rows of ${matchingRows.length.toLocaleString()}. Use search to narrow the sheet.`);
+}
+function findHeaderRow(rows) {
+  const maxScan = Math.min(rows.length, 12);
+  for (let index = 0; index < maxScan; index++) {
+    const values = rows[index].map(value => String(value ?? "").trim().toLocaleLowerCase());
+    const joined = values.join("|");
+    if (joined.includes("workplace") && (joined.includes("target") || joined.includes("mes"))) return index;
+    if (joined.includes("plan_date") && joined.includes("unit_name")) return index;
+    if (values.includes("index") && values.includes("datum") && values.includes("linka")) return index;
+    if (values.includes("line") && joined.includes("target gross")) return index;
+    if (values.includes("workplace") || values.includes("plan_date")) return index;
+  }
+  return -1;
+}
+function applyCellStyle(element, style) {
+  if (!style) return;
+  if (style.background && style.background !== "#FFFFFF") element.style.backgroundColor = style.background;
+  if (style.foreground && style.foreground !== "#000000") element.style.color = style.foreground;
+  if (style.bold) element.style.fontWeight = "700";
+  if (style.italic) element.style.fontStyle = "italic";
+  if (style.center) element.style.textAlign = "center";
+  if (style.wrapText) element.style.whiteSpace = "normal";
+}
+function exportCurrentSheetCsv() {
+  if (!importedWorkbook || !selectedSheet?.startsWith("workbook:")) {
+    setStatus("CSV export is available for an imported workbook sheet.", true);
+    return;
+  }
+  const name = selectedSheet.slice("workbook:".length);
+  const sheet = importedWorkbook.sheets.find(item => item.name === name);
+  if (!sheet) return;
+  const headerIndex = findHeaderRow(sheet.rows);
+  const maxColumns = Math.max(1, ...sheet.rows.map(row => row.length));
+  const outputRows = [];
+  if (headerIndex >= 0) outputRows.push(sheet.rows[headerIndex]);
+  for (let index = 0; index < sheet.rows.length; index++) {
+    if (index === headerIndex || (headerIndex >= 0 && index < headerIndex)) continue;
+    const row = sheet.rows[index];
+    const query = workplaceSearch.value.trim().toLocaleLowerCase();
+    if (query && !row.some(value => String(value ?? "").toLocaleLowerCase().includes(query))) continue;
+    outputRows.push(row);
+  }
+  const csv = outputRows.map(row => Array.from({ length: maxColumns }, (_, i) => {
+    const value = String(row[i] ?? "");
+    return `"${value.replaceAll('"', '""')}"`;
+  }).join(";")).join("\r\n");
+  const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${name.replaceAll(/[\\\\/:*?"<>|]/g, "_")}.csv`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+  setStatus(`Exported ${outputRows.length.toLocaleString()} rows from ${name} to CSV.`);
 }
 function columnName(index) {
   let name = "";
