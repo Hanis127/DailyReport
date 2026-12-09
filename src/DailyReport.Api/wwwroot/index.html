@@ -26,8 +26,10 @@
         <p class="muted">MES data is loaded from the approved report procedure. Production records cannot be edited here.</p>
       </div>
       <div class="period-control">
+        <button id="previous-month" class="button-secondary month-step" type="button" aria-label="Previous month">‹</button>
         <label for="report-month">Report month</label>
         <input id="report-month" type="month">
+        <button id="next-month" class="button-secondary month-step" type="button" aria-label="Next month">›</button>
         <button id="load-report" type="button">Load report</button>
       </div>
     </section>
@@ -66,7 +68,9 @@
           <select id="day-filter">
             <option value="all">All days</option>
           </select>
-          <label for="workplace-search">Workplace</label>\n          <input id="workplace-search" type="search" placeholder="Search unit…" autocomplete="off">\n          <button id="refresh-report" class="button-secondary" type="button" disabled>Refresh</button>
+          <label for="workplace-search">Workplace</label>\n          <input id="workplace-search" type="search" placeholder="Search unit…" autocomplete="off">\n          <label for="workplace-search">Workplace</label>
+          <input id="workplace-search" type="search" placeholder="Search unit…" autocomplete="off">
+          <button id="refresh-report" class="button-secondary" type="button" disabled>Refresh</button>
         </div>
       </div>
       <div id="report-status" class="report-status" role="status" aria-live="polite">Ready to load report.</div>
