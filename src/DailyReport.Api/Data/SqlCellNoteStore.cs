@@ -90,6 +90,15 @@ public sealed class SqlCellNoteStore(IConfiguration configuration) : ICellNoteSt
             await transaction.RollbackAsync(cancellationToken);
             return CellNoteDeleteResult.Conflict(current);
         }
+        // Remove dependent audit rows first to satisfy FK_CellNoteAudit_CellNote.
+        // Both deletes are in one transaction, so a failure leaves the note and history intact.
+        await using (var audit = connection.CreateCommand())
+        {
+            audit.Transaction = transaction;
+            audit.CommandText = "DELETE dbo.CellNoteAudit WHERE NoteId = @id;";
+            audit.Parameters.Add("@id", SqlDbType.UniqueIdentifier).Value = current.NoteId;
+            await audit.ExecuteNonQueryAsync(cancellationToken);
+        }
         await using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
@@ -98,18 +107,6 @@ public sealed class SqlCellNoteStore(IConfiguration configuration) : ICellNoteSt
             command.Parameters.Add("@revision", SqlDbType.BigInt).Value = current.Revision;
             if (await command.ExecuteNonQueryAsync(cancellationToken) != 1)
                 throw new DBConcurrencyException("Cell note changed while the delete transaction was active.");
-        }
-        await using (var audit = connection.CreateCommand())
-        {
-            audit.Transaction = transaction;
-            audit.CommandText = "INSERT dbo.CellNoteAudit (NoteId, Operation, PreviousRevision, NewRevision, PreviousText, NewText, Actor, OccurredUtc) VALUES (@id, N'Deleted', @previousRevision, @newRevision, @previousText, N'', @actor, @occurredUtc);";
-            audit.Parameters.Add("@id", SqlDbType.UniqueIdentifier).Value = current.NoteId;
-            audit.Parameters.Add("@previousRevision", SqlDbType.BigInt).Value = current.Revision;
-            audit.Parameters.Add("@newRevision", SqlDbType.BigInt).Value = current.Revision;
-            audit.Parameters.Add("@previousText", SqlDbType.NVarChar, 4000).Value = current.Text;
-            audit.Parameters.Add("@actor", SqlDbType.NVarChar, 256).Value = actor;
-            audit.Parameters.Add("@occurredUtc", SqlDbType.DateTime2).Value = DateTime.UtcNow;
-            await audit.ExecuteNonQueryAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
         return CellNoteDeleteResult.Success();
