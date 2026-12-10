@@ -75,7 +75,7 @@ public sealed class SqlMesReportReader(IOptions<MesReportOptions> options) : IMe
                 UnitName = reader.GetString(unitName),
                 ShiftsTarget = ReadDecimal(reader, shiftsTarget),
                 ShiftsCount = ReadDecimal(reader, shiftsCount),
-                Partmasters = ReadDecimal(reader, partmasters),
+                Partmasters = ReadString(reader, partmasters),
                 TotalOutput = ReadDecimal(reader, totalOutput),
                 TotalRejected = ReadDecimal(reader, totalRejected),
                 TotalBadmark = ReadDecimal(reader, totalBadmark),
@@ -106,4 +106,7 @@ public sealed class SqlMesReportReader(IOptions<MesReportOptions> options) : IMe
 
     private static decimal? ReadDecimal(SqlDataReader reader, int ordinal) =>
         reader.IsDBNull(ordinal) ? null : Convert.ToDecimal(reader.GetValue(ordinal));
+
+    private static string? ReadString(SqlDataReader reader, int ordinal) =>
+        reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
 }
