@@ -80,6 +80,20 @@
       <strong>Data mapping note</strong>
       <p>The MES procedure provides actual production and KPI values. KPI targets are maintained in the visible nové_targety reference sheet. Target OK pcs. still requires its source value; production ACTIN remains read-only.</p>
     </aside>
+  
+    <dialog id="cell-note-dialog" class="cell-note-dialog" aria-labelledby="cell-note-title">
+      <form method="dialog" class="cell-note-form">
+        <h3 id="cell-note-title">Cell note</h3>
+        <p id="cell-note-meta" class="cell-note-meta"></p>
+        <label for="cell-note-text">Note</label>
+        <textarea id="cell-note-text" maxlength="4000" rows="7" placeholder="Write a note for this cell…"></textarea>
+        <p id="cell-note-error" class="cell-note-error" role="status" aria-live="polite"></p>
+        <div class="cell-note-actions">
+          <button id="cell-note-cancel" class="button-secondary" type="button">Cancel</button>
+          <button id="cell-note-save" type="button">Save note</button>
+        </div>
+      </form>
+    </dialog>
   </main>
   <footer class="app-footer">DailyReport · Internal application prototype</footer>
 </body>
