@@ -255,3 +255,7 @@ td.row-number { position: sticky; left: 0; z-index: 1; min-width: 44px; text-ali
 .legend-fieldclient { background: #c6e4f5; }
 .legend-no-mes { background: #d9d9d9; }
 .legend-total { background: #fce4d6; }
+
+/* Daily totals row */
+#report-table tbody tr.report-total-row td { background: #e9eef5 !important; color: #172033 !important; font-weight: 750; border-top: 2px solid #8799b1; }
+#report-table tbody tr.report-total-row td:first-child { background: #dce5f0 !important; }
