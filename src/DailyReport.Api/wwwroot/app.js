@@ -426,4 +426,4 @@ function getMonthlyRows() {
       scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null, yield: null };
   });
 }
-restoreImportedWorkbook().then(() => { if (!importedWorkbook) loadReport(); });
+restoreImportedWorkbook().then(() => loadReport());
