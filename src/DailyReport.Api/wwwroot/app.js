@@ -281,6 +281,9 @@ function renderRows() {
     setHeading(dateLabel(date, { day: "numeric", month: "long", year: "numeric" }), "Daily production sheet");
   }
 
+  const workplaceOrder = new Map(visibleWorkplaceNames.map((name, index) => [name.toLocaleLowerCase(), index]));
+  displayRows.sort((a, b) => (workplaceOrder.get(String(a.workplace ?? a.unitName ?? "").toLocaleLowerCase()) ?? 999) - (workplaceOrder.get(String(b.workplace ?? b.unitName ?? "").toLocaleLowerCase()) ?? 999));
+
   const header = document.createElement("tr");
   for (const [label, key] of columns) {
     const th = document.createElement("th"); th.textContent = label;
