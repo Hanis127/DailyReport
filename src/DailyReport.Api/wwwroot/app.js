@@ -302,7 +302,7 @@ function renderTargetRows(query) {
   for (const [label,key] of targetColumns) { const th=document.createElement("th"); th.textContent=label; if(key!=="workplace") th.className="numeric"; header.append(th); }
   rowsHead.append(header);
   const filtered=targetRows.filter(row=>!query || row.workplace.toLocaleLowerCase().includes(query));
-  for(const row of filtered){ const tr=document.createElement("tr"); for(const [,key] of targetColumns) tr.append(makeCell(key==="workplace"?row[key]:formatPercent(row[key]),key==="workplace"?"workplace":"numeric")); rowsBody.append(tr); }
+  for(const row of filtered){ const tr=document.createElement("tr"); for(const [,key] of targetColumns) tr.append(makeCell(key==="workplace"?row[key]:(row[key]==="x"?"x":formatPercent(row[key])),key==="workplace"?"workplace":"numeric")); rowsBody.append(tr); }
   visibleCount.textContent=`${filtered.length} target lines`;
 }
 function excelPercentText(value) {
