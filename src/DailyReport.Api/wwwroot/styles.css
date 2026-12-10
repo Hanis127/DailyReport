@@ -216,3 +216,11 @@ td.row-number { position: sticky; left: 0; z-index: 1; min-width: 44px; text-ali
 #report-table.imported-table td { min-width: 64px; padding: 5px 8px; border-color: #d5dbe3; text-align: center; }
 #report-table.imported-table tbody tr:hover td { outline: 1px solid #6d94c7; outline-offset: -1px; }
 @media (max-width: 900px) { #export-source, #export-sheet { flex: 1 1 auto; } }
+
+
+/* Excel conditional formatting for MES daily sheets. */
+#report-table td.cf-grey { background: #d9d9d9 !important; color: #333 !important; }
+#report-table td.cf-yellow { background: #fff2cc !important; color: #7f6000 !important; }
+#report-table td.cf-red { background: #f4cccc !important; color: #990000 !important; }
+#report-table td.cf-green { background: #d9ead3 !important; color: #274e13 !important; }
+#report-table td.cf-blue { background: #cfe2f3 !important; color: #073763 !important; }
