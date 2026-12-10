@@ -93,10 +93,39 @@ async function loadCellNotes(year,month) {
  if(!response.ok) throw new Error("Could not load cell notes ("+response.status+").");
  const notes=await response.json(); cellNotes=new Map(notes.map(n=>[noteAddressKey(n.address),n]));
 }
+
+const noteFieldLabels = Object.fromEntries(Object.entries(noteFields).map(([column,field]) => [field, (dailyColumns.find(item=>item[1]===column)||monthlyColumns.find(item=>item[1]===column)||[column])[0]]));
+function renderDayNotesSummary() {
+ const panel=document.querySelector("#day-notes-summary");
+ panel.replaceChildren();
+ const isDay=selectedSheet?.startsWith("day:");
+ panel.hidden=!isDay;
+ if(!isDay)return;
+ const date=selectedSheet.slice(4);
+ const notes=[...cellNotes.values()].filter(note=>note.address.reportDate===date)
+  .sort((a,b)=>String(a.address.workplaceKey??"").localeCompare(String(b.address.workplaceKey??"")) || String(a.address.fieldKey).localeCompare(String(b.address.fieldKey)));
+ const heading=document.createElement("h3"); heading.textContent="Poznámky k tomuto dni ("+notes.length+")"; panel.append(heading);
+ if(!notes.length) {
+  const empty=document.createElement("p"); empty.className="day-notes-empty"; empty.textContent="Pro tento den zatím nejsou uložené žádné poznámky."; panel.append(empty); return;
+ }
+ const list=document.createElement("div"); list.className="day-notes-list";
+ for(const note of notes) {
+  const item=document.createElement("article"); item.className="day-note-item";
+  const top=document.createElement("div"); top.className="day-note-heading";
+  const location=document.createElement("strong"); location.textContent=(note.address.workplaceKey||"Souhrn")+" · "+(noteFieldLabels[note.address.fieldKey]||note.address.fieldKey);
+  const meta=document.createElement("span"); meta.textContent=note.updatedBy+" · "+new Date(note.updatedAtUtc).toLocaleString();
+  const body=document.createElement("p"); body.textContent=note.text;
+  top.append(location,meta); item.append(top,body); list.append(item);
+ }
+ panel.append(list);
+}
 function addCellNoteControl(cell,address) {
  const note=cellNotes.get(noteAddressKey(address));
  const button=document.createElement("button"); button.type="button"; button.className="cell-note-marker"+(note?" has-note":"");
- button.textContent=note?"▣":"＋"; button.title=note?"Note by "+note.updatedBy+" · "+new Date(note.updatedAtUtc).toLocaleString():"Add cell note";
+ button.textContent=note?"▣":"＋";
+ button.title=note
+  ? note.text + "\\n\\n" + note.updatedBy + " · " + new Date(note.updatedAtUtc).toLocaleString()
+  : "Add cell note";
  button.setAttribute("aria-label",note?"Open cell note":"Add cell note");
  button.addEventListener("click",event=>{event.stopPropagation();openCellNote(address,note);});
  cell.classList.add("cell-note-enabled"); cell.append(button);
@@ -387,6 +416,7 @@ function renderRows() {
     rowsBody.append(totalRow);
   }
   visibleCount.textContent = `${displayRows.length.toLocaleString()} rows`;
+  renderDayNotesSummary();
 }
 function renderTargetRows(query) {
   setHeading("nové_targety", "Target reference values · stored separately from MES production data");
