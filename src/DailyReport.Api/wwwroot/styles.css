@@ -220,7 +220,7 @@ td.row-number { position: sticky; left: 0; z-index: 1; min-width: 44px; text-ali
 
 /* Excel conditional formatting for MES daily sheets. */
 #report-table td.cf-grey { background: #d9d9d9 !important; color: #333 !important; }
-#report-table td.cf-yellow { background: #fff2cc !important; color: #7f6000 !important; }
+#report-table td.cf-yellow { background: #ffc000 !important; color: #172033 !important; }
 #report-table td.cf-red { background: #f4cccc !important; color: #990000 !important; }
-#report-table td.cf-green { background: #d9ead3 !important; color: #274e13 !important; }
-#report-table td.cf-blue { background: #cfe2f3 !important; color: #073763 !important; }
+#report-table td.cf-green { background: #92d050 !important; color: #172033 !important; }
+#report-table td.cf-blue { background: #00b0f0 !important; color: #172033 !important; }
