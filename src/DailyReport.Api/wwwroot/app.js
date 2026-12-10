@@ -291,6 +291,11 @@ function renderRows() {
   if (!displayRows.length) renderPlaceholder(reportRows.length ? "No rows match the selected sheet or filter." : "No MES records for this date.");
   else for (const row of displayRows) {
     const tr = document.createElement("tr");
+    if (selectedSheet.startsWith("day:")) {
+      if (row.noMesShift) tr.classList.add("row-no-mes");
+      else if (row.workplace === "BG Press 1") tr.classList.add("row-fieldclient");
+      else if (row.workplace === "100% Check") tr.classList.add("row-manual-mes");
+    }
     for (const [, key] of columns) {
       const value = row[key];
       const formatted = ["scrapPercent", "yield", "grossOee", "grossQ", "grossR", "grossA", "netA", "netOee"].includes(key)
@@ -300,7 +305,10 @@ function renderRows() {
           ? formatNumber(value, key.toLowerCase().includes("shift") ? 1 : 0)
           : key === "planDate" ? dateLabel(dateKey(value)) : value;
       const cell = makeCell(formatted, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric");
-      if (selectedSheet.startsWith("day:")) applyDailyConditionalFormatting(cell, key, row);
+      if (selectedSheet.startsWith("day:")) {
+        applyDailyConditionalFormatting(cell, key, row);
+        if (key === "workplace" && !row.noMesShift) cell.classList.add("cf-workplace-orange");
+      }
       tr.append(cell);
     }
     rowsBody.append(tr);
