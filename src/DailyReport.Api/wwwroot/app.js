@@ -28,7 +28,7 @@ const noteMeta = document.querySelector("#cell-note-meta");
 const noteError = document.querySelector("#cell-note-error");
 const noteSaveButton = document.querySelector("#cell-note-save");
 const noteCancelButton = document.querySelector("#cell-note-cancel");
-const noteFields = { target:"targetOutput", shifts:"shifts", part:"partmasters", output:"mesOutput", difference:"difference", scrap:"scrap", scrapPercent:"scrapPercent", badmark:"badmark", grossOee:"grossOee", grossQ:"grossQ", grossR:"grossR", grossA:"grossA" };
+const noteFields = { target:"targetOutput", shifts:"shifts", part:"partmasters", output:"mesOutput", difference:"difference", scrap:"scrap", scrapPercent:"scrapPercent", badmark:"badmark", grossOee:"grossOee", grossQ:"grossQ", grossR:"grossR", grossA:"grossA", yield:"yield" };
 let workbookMonth = null;
 
 const dailyColumns = [
@@ -93,8 +93,8 @@ async function loadCellNotes(year,month) {
  if(!response.ok) throw new Error("Could not load cell notes ("+response.status+").");
  const notes=await response.json(); cellNotes=new Map(notes.map(n=>[noteAddressKey(n.address),n]));
 }
-function addCellNoteControl(cell,date,workplace,fieldKey) {
- const address=currentNoteAddress(date,workplace,fieldKey), note=cellNotes.get(noteAddressKey(address));
+function addCellNoteControl(cell,address) {
+ const note=cellNotes.get(noteAddressKey(address));
  const button=document.createElement("button"); button.type="button"; button.className="cell-note-marker"+(note?" has-note":"");
  button.textContent=note?"▣":"＋"; button.title=note?"Note by "+note.updatedBy+" · "+new Date(note.updatedAtUtc).toLocaleString():"Add cell note";
  button.setAttribute("aria-label",note?"Open cell note":"Add cell note");
@@ -364,7 +364,12 @@ function renderRows() {
         applyDailyConditionalFormatting(cell, key, row);
         if (key === "workplace" && row.part !== "Není naplánována směna v MES") cell.classList.add("cf-workplace-orange");
       }
-      if (selectedSheet.startsWith("day:") && noteFields[key]) addCellNoteControl(cell, selectedSheet.slice(4), row.workplace, noteFields[key]);
+      if (noteFields[key] && (selectedSheet.startsWith("day:") || selectedSheet === "monthly")) {
+        const address = selectedSheet.startsWith("day:")
+          ? currentNoteAddress(selectedSheet.slice(4), row.workplace, noteFields[key])
+          : { reportYear: workbookYear, reportMonth: workbookMonth, reportDate: null, workplaceKey: row.workplace, fieldKey: noteFields[key], scopeKey: "monthly" };
+        addCellNoteControl(cell, address);
+      }
       tr.append(cell);
     }
     rowsBody.append(tr);
