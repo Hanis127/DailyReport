@@ -295,7 +295,7 @@ function renderRows() {
       const value = row[key];
       const formatted = ["scrapPercent", "yield", "grossOee", "grossQ", "grossR", "grossA", "netA", "netOee"].includes(key)
         ? formatPercent(value)
-        : ["target", "difference", "targetOee", "targetQ", "targetR", "targetA"].includes(key) ? "—"
+        : ["target", "difference", "targetOee", "targetQ", "targetR", "targetA"].includes(key) ? (key === "target" ? formatNumber(value) : formatPercent(value))
         : ["shifts", "output", "scrap", "badmark", "shiftsTarget", "shiftsCount", "totalOutput", "totalRejected", "totalBadmark"].includes(key)
           ? formatNumber(value, key.toLowerCase().includes("shift") ? 1 : 0)
           : key === "planDate" ? dateLabel(dateKey(value)) : value;
@@ -439,7 +439,7 @@ function applyDailyConditionalFormatting(cell, key, row) {
   }
 }
 function getDailyRows(date) {
-  const workplaces = [...new Set([...reportRows.map(row => String(row.unitName ?? "Unknown")), ...targetRows.map(row => row.workplace)])].filter(isVisibleWorkplace);
+  const workplaces = [...new Set([...reportRows.map(row => String(row.unitName ?? "Unknown")), ...targetRows.map(row => row.workplace), ...visibleWorkplaceNames])].filter(isVisibleWorkplace);
   return workplaces.map(workplace => {
     const row = reportRows.find(item => dateKey(item.planDate) === date && String(item.unitName ?? "Unknown") === workplace);
     const targets = targetByWorkplace.get(workplace.toLocaleLowerCase()) ?? {};
