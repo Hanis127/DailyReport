@@ -27,6 +27,7 @@ const noteText = document.querySelector("#cell-note-text");
 const noteMeta = document.querySelector("#cell-note-meta");
 const noteError = document.querySelector("#cell-note-error");
 const noteSaveButton = document.querySelector("#cell-note-save");
+const noteDeleteButton = document.querySelector("#cell-note-delete");
 const noteCancelButton = document.querySelector("#cell-note-cancel");
 const noteFields = { target:"targetOutput", shifts:"shifts", part:"partmasters", output:"mesOutput", difference:"difference", scrap:"scrap", scrapPercent:"scrapPercent", badmark:"badmark", grossOee:"grossOee", grossQ:"grossQ", grossR:"grossR", grossA:"grossA", yield:"yield" };
 let workbookMonth = null;
@@ -133,7 +134,7 @@ function addCellNoteControl(cell,address) {
 function openCellNote(address,note) {
  activeNoteAddress=address; noteText.value=note?.text??"";
  noteMeta.textContent=note?"Last updated by "+note.updatedBy+" · "+new Date(note.updatedAtUtc).toLocaleString()+" · revision "+note.revision:"New note · your Windows account will be recorded automatically.";
- noteError.textContent=""; noteSaveButton.disabled=false; noteDialog.showModal(); noteText.focus();
+ noteError.textContent=""; noteSaveButton.disabled=false; noteDeleteButton.hidden=!note; noteDeleteButton.disabled=false; noteDialog.showModal(); noteText.focus();
 }
 async function saveCellNote() {
  if(!activeNoteAddress)return;
@@ -153,6 +154,26 @@ async function saveCellNote() {
  finally { noteSaveButton.disabled=false; }
 }
 noteSaveButton.addEventListener("click",saveCellNote);
+async function deleteCellNote() {
+ if(!activeNoteAddress)return;
+ const key=noteAddressKey(activeNoteAddress), existing=cellNotes.get(key);
+ if(!existing)return;
+ if(!window.confirm("Opravdu chcete tuto poznámku smazat?"))return;
+ noteDeleteButton.disabled=true; noteError.textContent="Deleting…";
+ try {
+  const response=await fetch("/api/cell-notes",{method:"DELETE",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({address:activeNoteAddress,expectedRevision:existing.revision})});
+  const result=await response.json().catch(()=>({}));
+  if(response.status===409&&result.current) {
+   cellNotes.set(key,result.current); noteText.value=result.current.text;
+   noteMeta.textContent="Changed by "+result.current.updatedBy+" · "+new Date(result.current.updatedAtUtc).toLocaleString()+" · revision "+result.current.revision;
+   noteError.textContent="Poznámka byla mezitím změněna. Zkontrolujte aktuální verzi a zkuste smazání znovu."; return;
+  }
+  if(!response.ok)throw new Error(result.error||"Delete failed ("+response.status+").");
+  cellNotes.delete(key); noteDialog.close(); renderRows();
+ } catch(error) { noteError.textContent=error.message||"Could not delete the note."; }
+ finally { noteDeleteButton.disabled=false; }
+}
+noteDeleteButton.addEventListener("click",deleteCellNote);
 noteCancelButton.addEventListener("click",()=>noteDialog.close());
 
 function setStatus(message, isError = false) {

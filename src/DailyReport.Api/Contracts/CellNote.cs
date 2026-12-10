@@ -25,6 +25,8 @@ public sealed record SaveCellNoteRequest(
     string Text,
     long? ExpectedRevision);
 
+public sealed record DeleteCellNoteRequest(CellNoteAddress Address, long ExpectedRevision);
+
 public sealed record CellNoteAudit(
     long AuditId,
     Guid NoteId,

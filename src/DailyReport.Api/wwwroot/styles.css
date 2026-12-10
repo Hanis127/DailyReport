@@ -276,6 +276,8 @@ td.cell-note-enabled:hover .cell-note-marker, td.cell-note-enabled:focus-within 
 .cell-note-form textarea { width:100%; min-height:130px; resize:vertical; box-sizing:border-box; padding:11px; border:1px solid #cbd5e1; border-radius:7px; font:inherit; font-size:13px; color:#1e293b; }
 .cell-note-error { min-height:16px; margin:0; color:#b42318; font-size:11px; }
 .cell-note-actions { display:flex; justify-content:flex-end; gap:8px; }
+.button-danger { background:#b42318; color:#fff; margin-right:auto; }
+.button-danger:hover:not(:disabled) { background:#8f1d14; }
 
 
 /* Hover preview is provided by the native title tooltip on the note marker. */

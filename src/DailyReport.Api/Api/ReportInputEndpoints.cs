@@ -83,6 +83,21 @@ public static class ReportInputEndpoints
             return Results.BadRequest(new { error = result.Error });
         });
 
+        endpoints.MapDelete("/api/cell-notes", async (
+            DeleteCellNoteRequest request,
+            ICellNoteStore store,
+            HttpContext httpContext,
+            CancellationToken cancellationToken) =>
+        {
+            if (!TryGetAuthenticatedActor(httpContext, out var actor))
+                return Results.Unauthorized();
+            var result = await store.DeleteAsync(request.Address, request.ExpectedRevision, actor, cancellationToken);
+            if (result.Deleted) return Results.NoContent();
+            if (result.CurrentNote is not null)
+                return Results.Conflict(new { error = result.Error, current = result.CurrentNote });
+            return Results.NotFound(new { error = result.Error });
+        });
+
         return endpoints;
     }
 

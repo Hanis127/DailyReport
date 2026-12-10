@@ -67,6 +67,54 @@ public sealed class SqlCellNoteStore(IConfiguration configuration) : ICellNoteSt
         return CellNoteSaveResult.Success(note);
     }
 
+    public async Task<CellNoteDeleteResult> DeleteAsync(CellNoteAddress address, long expectedRevision, string actor, CancellationToken cancellationToken = default)
+    {
+        if (address is null || address.ReportYear is < 2000 or > 2100 || address.ReportMonth is < 1 or > 12 ||
+            (address.ReportDate is { } date && (date.Year != address.ReportYear || date.Month != address.ReportMonth)) ||
+            (address.ReportDate is null && string.IsNullOrWhiteSpace(address.ScopeKey)) ||
+            address.WorkplaceKey is { Length: > 120 } || string.IsNullOrWhiteSpace(address.FieldKey) || expectedRevision < 1)
+            return new(false, null, "A valid note address and revision are required.");
+        if (string.IsNullOrWhiteSpace(actor) || actor.Length > 256)
+            return new(false, null, "Authenticated actor is required.");
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var current = await ReadAddressForUpdateAsync(connection, transaction, address, cancellationToken);
+        if (current is null)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return CellNoteDeleteResult.Missing();
+        }
+        if (current.Revision != expectedRevision)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return CellNoteDeleteResult.Conflict(current);
+        }
+        await using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = "DELETE dbo.CellNote WHERE NoteId = @id AND Revision = @revision;";
+            command.Parameters.Add("@id", SqlDbType.UniqueIdentifier).Value = current.NoteId;
+            command.Parameters.Add("@revision", SqlDbType.BigInt).Value = current.Revision;
+            if (await command.ExecuteNonQueryAsync(cancellationToken) != 1)
+                throw new DBConcurrencyException("Cell note changed while the delete transaction was active.");
+        }
+        await using (var audit = connection.CreateCommand())
+        {
+            audit.Transaction = transaction;
+            audit.CommandText = "INSERT dbo.CellNoteAudit (NoteId, Operation, PreviousRevision, NewRevision, PreviousText, NewText, Actor, OccurredUtc) VALUES (@id, N'Deleted', @previousRevision, @newRevision, @previousText, N'', @actor, @occurredUtc);";
+            audit.Parameters.Add("@id", SqlDbType.UniqueIdentifier).Value = current.NoteId;
+            audit.Parameters.Add("@previousRevision", SqlDbType.BigInt).Value = current.Revision;
+            audit.Parameters.Add("@newRevision", SqlDbType.BigInt).Value = current.Revision;
+            audit.Parameters.Add("@previousText", SqlDbType.NVarChar, 4000).Value = current.Text;
+            audit.Parameters.Add("@actor", SqlDbType.NVarChar, 256).Value = actor;
+            audit.Parameters.Add("@occurredUtc", SqlDbType.DateTime2).Value = DateTime.UtcNow;
+            await audit.ExecuteNonQueryAsync(cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return CellNoteDeleteResult.Success();
+    }
+
     private async Task<SqlConnection> OpenConnectionAsync(CancellationToken cancellationToken)
     {
         var connectionString = configuration[ConnectionStringKey];
