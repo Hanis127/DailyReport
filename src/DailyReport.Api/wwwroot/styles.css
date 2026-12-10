@@ -259,3 +259,18 @@ td.row-number { position: sticky; left: 0; z-index: 1; min-width: 44px; text-ali
 /* Daily totals row */
 #report-table tbody tr.report-total-row td { background: #e9eef5 !important; color: #172033 !important; font-weight: 750; border-top: 2px solid #8799b1; }
 #report-table tbody tr.report-total-row td:first-child { background: #dce5f0 !important; }
+
+/* Excel-style per-cell notes */
+td.cell-note-enabled { position:relative; padding-right:25px !important; }
+.cell-note-marker { position:absolute; top:2px; right:2px; width:18px; height:18px; padding:0; border:0; border-radius:4px; background:transparent; color:#8b98a9; font-size:13px; line-height:18px; cursor:pointer; }
+.cell-note-marker:hover { background:#e8eef7; color:#24599a; }
+.cell-note-marker.has-note { color:#d97706; font-weight:800; }
+.cell-note-dialog { width:min(520px,calc(100vw - 32px)); max-width:none; padding:0; border:1px solid #cbd5e1; border-radius:12px; box-shadow:0 18px 60px #17203340; }
+.cell-note-dialog::backdrop { background:#17203366; }
+.cell-note-form { display:grid; gap:12px; padding:22px; }
+.cell-note-form h3 { margin:0; color:#1d2b40; }
+.cell-note-form label { font-size:12px; font-weight:700; color:#43536a; }
+.cell-note-meta { margin:0; color:#64748b; font-size:11px; }
+.cell-note-form textarea { width:100%; min-height:130px; resize:vertical; box-sizing:border-box; padding:11px; border:1px solid #cbd5e1; border-radius:7px; font:inherit; font-size:13px; color:#1e293b; }
+.cell-note-error { min-height:16px; margin:0; color:#b42318; font-size:11px; }
+.cell-note-actions { display:flex; justify-content:flex-end; gap:8px; }
