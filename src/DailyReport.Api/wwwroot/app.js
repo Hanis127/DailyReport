@@ -296,20 +296,6 @@ function excelPercentText(value) {
   const n = typeof value === "number" ? value : Number(String(value).replace(",", "."));
   return Number.isFinite(n) ? `${(n * 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%` : String(value);
 }
-function applyExcelConditionalFormatting(rowCells, rowElement) {
-  // Workbook's repeated rules evaluated against each data row.
-  const raw = col => rowCells[col - 1];
-  const num = col => { const v = raw(col); if (v == null || v === "") return null; const n = typeof v === "number" ? v : Number(String(v).replace("%", "").replace(",", ".")); return Number.isFinite(n) ? n : null; };
-  const paint = (col, color) => { if (rowElement.cells[col - 1]) rowElement.cells[col - 1].style.backgroundColor = color; };
-  const gray = "#D9D9D9", yellow = "#FFF2CC", red = "#F4CCCC", green = "#D9EAD3", blue = "#CFE2F3";
-  if (String(raw(4) ?? "").trim() === "Není naplánována směna v MES") [...rowElement.cells].forEach(td => td.style.backgroundColor = gray);
-  const h = num(8), f = num(6), k = num(11), j = num(10), m = num(13), o = num(15);
-  if (h !== null) paint(8, Math.abs(h) > 0.025 ? red : Math.abs(h) <= 0.015 ? green : blue);
-  if (f !== null) paint(6, Math.abs(f) < 0.8 ? red : Math.abs(f) >= 1 ? green : blue);
-  if (k !== null && j !== null) paint(11, k > j ? green : k < 0.9 * j ? red : blue);
-  if (m !== null && h !== null && m + h > 1.0001) paint(13, yellow);
-  if (o !== null && o > 1) paint(15, yellow);
-}
 function renderImportedSheet(name, query) {
   const sheet = importedWorkbook.sheets.find(item => item.name === name);
   if (!sheet) { renderPlaceholder("Worksheet not found in imported workbook."); return; }
@@ -340,7 +326,6 @@ function renderImportedSheet(name, query) {
       if (sheet.columnWidths?.[column]) td.style.minWidth = `${Math.max(48, Math.min(300, sheet.columnWidths[column] * 7))}px`;
       tr.append(td);
     }
-    applyExcelConditionalFormatting(item.cells, tr);
     rowsBody.append(tr);
   }
   if (!displayRows.length) renderPlaceholder("No cells match the search.");
@@ -408,10 +393,21 @@ function renderPlaceholder(message) {
   rowsHead.replaceChildren();
 }
 function getDailyRows(date) {
-  return reportRows.filter(row => dateKey(row.planDate) === date).map(row => {
+  const workplaces = [...new Set(reportRows.map(row => String(row.unitName ?? "Unknown")))];
+  return workplaces.map(workplace => {
+    const row = reportRows.find(item =>
+      dateKey(item.planDate) === date && String(item.unitName ?? "Unknown") === workplace
+    );
+    if (!row) {
+      return {
+        workplace, shifts: null, part: null, output: null, scrap: null,
+        scrapPercent: null, badmark: null, grossOee: null, grossQ: null,
+        grossR: null, grossA: null
+      };
+    }
     const output = numberValue(row.totalOutput), scrap = numberValue(row.totalRejected);
     return {
-      workplace: String(row.unitName ?? "Unknown"), shifts: row.shiftsCount, part: row.partmasters,
+      workplace, shifts: row.shiftsCount, part: row.partmasters,
       output, scrap, scrapPercent: output === null && scrap === null ? null : (scrap ?? 0) / ((scrap ?? 0) + (output ?? 0)) || 0,
       badmark: row.totalBadmark, grossOee: row.grossOee, grossQ: row.q, grossR: row.r, grossA: row.grossA
     };
@@ -430,4 +426,4 @@ function getMonthlyRows() {
       scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null, yield: null };
   });
 }
-restoreImportedWorkbook();
+restoreImportedWorkbook().then(() => { if (!importedWorkbook) loadReport(); });
