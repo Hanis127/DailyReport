@@ -40,10 +40,10 @@ const targetColumns = [["Line","workplace"],["Target Gross OEE","targetOee"],["G
 const targetRows = [["Slitter",0.1,0.0959,1,1,0.5,0.5434,0.2,0.1765],["Multichamfering machine 1",0.18,0.1558,1,1,0.58,0.417,0.3103,0.3736],["Multichamfering machine 2",0.38,0.3421,1,0.9998,0.8,0.8375,0.475,0.4086],["Multichamfering machine 3",0.38,0.3421,1,0.9994,0.8,0.8039,0.475,0.3961],["Press 1",0.77,0.6981,0.9972,0.9974,0.95,0.8884,0.8128,0.7878],["Press 2",0.8,0.7199,0.9972,0.9985,0.95,0.937,0.8445,0.7694],["Press 3",0.6,0.6841,0.9972,0.9984,0.95,0.9134,0.6333,0.7502],["Press 4",0.77,0.7346,0.9972,0.9973,0.95,0.9375,0.8128,0.7858],["Press 5",0.75,0.6718,0.9972,0.9989,0.95,0.9151,0.7917,0.7349],["Bihler 3C",0.5,0.4383,0.999,0.9986,0.8342,0.8409,0.6,0.552],["Bihler 4D",0.35,0.1648,0.999,0.9992,0.75,0.6897,0.4672,0.2392],["5B Line",0.4,0.3483,0.999,0.9985,0.9,0.8561,0.4449,0.4032],["8A Line",0.4,0.4228,0.999,0.9941,0.7,0.7463,0.572,0.5699],["Chamfering 1",0.5,0.2631,0.9995,1,0.95,0.9558,0.5266,0.2752],["Chamfering 2",0.5,null,0.9995,null,0.95,null,0.5266,null],["Welding",0.85,0.7448,0.9995,0.998,1,1.181,0.8504,0.632],["Assembly",0.8,0.7649,0.9999,1,0.95,1.1568,0.8422,0.6612],["Assembly 2",0.4,0.6337,0.9999,1,0.5,1.1214,0.8,0.5651],["Grooving TW",0.8,null,0.9999,null,1,null,0.8001,null],["BG Press 1",0.69,0.238,0.9999,null,0.95,0.238,0.7264,null],["BG CNC 1",0.69,0.238,0.9999,null,0.95,0.238,0.7264,null],["Line 1",0.68,0.677,0.99,0.9909,0.9,0.8836,0.7632,0.7732],["Line 2",0.7,0.6898,0.99,0.9909,0.9,0.8836,0.7856,0.7926],["Line 3",0.62,0.5243,0.99,0.9831,0.9,0.8371,0.6959,0.637],["Line 4",0.6,0.6371,0.99,0.9894,0.9,0.8341,0.6734,0.772],["Line 6",0.565,0.5274,0.99,0.9755,0.8,0.905,0.7134,0.5975],["Line 7",0.62,0.6031,0.99,0.9831,0.9,0.8371,0.6959,0.6399],["InkJet 1",0.68,0.4383,0.999,0.9986,0.9,0.841,0.7563,null],["InkJet 2",0.65,0.4383,0.999,0.9986,0.95,0.841,0.6849,null],["InkJet 3",0.65,0.4383,0.999,0.9986,0.95,0.841,0.6849,null],["InkJet 4",0.68,0.4383,0.999,0.9986,0.9,0.841,0.7563,null],["InkJet 5",0.7,0.4383,0.999,0.9986,0.95,0.841,0.7376,null],["InkJet 6",0.68,0.4383,0.999,0.9986,0.9,0.841,0.7563,null],["InkJet 7",0.68,0.4383,0.999,0.9986,0.95,0.841,0.7563,null],["Coating Line 1",0.38,null,0.98,null,0.65,null,0.5966,null],["Six-Point",0.54,null,0.999,null,0.9,null,0.6006,null],["Plating",0.7,0.4383,0.999,0.9986,1,0.841,0.7007,null],["Grading 1",0.71,0.4383,0.999,0.9986,0.9,0.8409,0.7897,null],["Grading 2",0.8,0.4383,0.999,0.9986,0.95,0.8409,0.843,null],["TFB01",0.92,0.4383,0.9993,0.9986,1,0.8409,0.9206,null],["TFB02",0.92,0.4383,0.9993,0.9986,1,0.8409,0.9206,null],["TFB03",0.92,0.4383,0.9993,0.9986,1,0.8409,0.9206,null],["TFB04",0.9,0.4383,0.9993,0.9986,1,0.8409,0.9006,null],["TFB05",0.9,0.4383,0.9993,0.9986,1,0.8409,0.9006,null],["TFB06",0.92,0.4383,0.9993,0.9986,1,0.8409,0.9206,null],["TFB07",0.9,0.4383,0.9993,0.9986,1,0.8409,0.9006,null],["TFB08",0.8,0.4383,0.9993,0.9986,1,0.8409,0.8006,null],["TFB09",0.9,0.4383,0.9993,0.9986,1,0.8409,0.9006,null],["TFB10",0.9,0.4383,0.9993,0.9986,1,0.8409,0.9006,null]].map(([workplace,targetOee,grossOee,targetQ,grossQ,targetR,grossR,targetA,grossA]) => ({workplace,targetOee,grossOee,targetQ,grossQ,targetR,grossR,targetA,grossA}));
 const targetByWorkplace = new Map(targetRows.map(row => [row.workplace.toLocaleLowerCase(), row]));
 const visibleWorkplaceNames = [
-  "Slitter", "Press 1", "Press 3", "Multichamfering machine 1",
-  "Bihler 3C", "Bihler 4D", "5B Line", "8A Line", "Chamfering 1",
-  "Chamfering 2", "Welding", "Assembly", "Assembly 2", "BG CNC 1",
-  "BG Press 1", "100% Check"
+  "Slitter", "Multichamfering machine 1", "Multichamfering machine 3",
+  "Press 1", "Press 3", "Bihler 3C", "Bihler 4D", "5B Line", "8A Line",
+  "Chamfering 1", "Chamfering 2", "Welding", "Assembly", "Assembly 2",
+  "BG CNC 1", "BG Press 1", "100% Check"
 ];
 const visibleWorkplaceSet = new Set(visibleWorkplaceNames.map(name => name.toLocaleLowerCase()));
 function isVisibleWorkplace(name) {
@@ -292,9 +292,9 @@ function renderRows() {
   else for (const row of displayRows) {
     const tr = document.createElement("tr");
     if (selectedSheet.startsWith("day:")) {
-      if (row.noMesShift) tr.classList.add("row-no-mes");
+      if (row.workplace === "100% Check") tr.classList.add("row-manual-mes");
+      else if (row.noMesShift) tr.classList.add("row-no-mes");
       else if (row.workplace === "BG Press 1") tr.classList.add("row-fieldclient");
-      else if (row.workplace === "100% Check") tr.classList.add("row-manual-mes");
     }
     for (const [, key] of columns) {
       const value = row[key];
@@ -307,11 +307,23 @@ function renderRows() {
       const cell = makeCell(formatted, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric");
       if (selectedSheet.startsWith("day:")) {
         applyDailyConditionalFormatting(cell, key, row);
-        if (key === "workplace" && !row.noMesShift) cell.classList.add("cf-workplace-orange");
+        if (key === "workplace" && row.part !== "Není naplánována směna v MES") cell.classList.add("cf-workplace-orange");
       }
       tr.append(cell);
     }
     rowsBody.append(tr);
+  }
+  if (selectedSheet.startsWith("day:") && displayRows.length) {
+    const totalRow = document.createElement("tr");
+    totalRow.className = "report-total-row";
+    for (const [, key] of columns) {
+      let value = "";
+      if (key === "workplace") value = "Součet";
+      else if (key === "target") value = formatNumber(sum(displayRows, "target"));
+      else if (key === "output") value = formatNumber(sum(displayRows, "output"));
+      totalRow.append(makeCell(value, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric"));
+    }
+    rowsBody.append(totalRow);
   }
   visibleCount.textContent = `${displayRows.length.toLocaleString()} rows`;
 }
@@ -426,7 +438,7 @@ function renderPlaceholder(message) {
   rowsHead.replaceChildren();
 }
 function applyDailyConditionalFormatting(cell, key, row) {
-  if (row.noMesShift) { cell.classList.add("cf-grey"); return; }
+  if (row.noMesShift && !row.manualEntry) { cell.classList.add("cf-grey"); return; }
   const value = numberValue(row[key]);
   if (key === "difference" && value !== null) {
     if (value < 0.8) cell.classList.add("cf-red");
@@ -451,7 +463,7 @@ function getDailyRows(date) {
   return workplaces.map(workplace => {
     const row = reportRows.find(item => dateKey(item.planDate) === date && String(item.unitName ?? "Unknown") === workplace);
     const targets = targetByWorkplace.get(workplace.toLocaleLowerCase()) ?? {};
-    if (!row) return { workplace, target: null, shifts: null, part: "Není naplánována směna v MES", output: null, difference: null, scrap: null, scrapPercent: null, badmark: null, ...targets, grossOee: null, grossQ: null, grossR: null, grossA: null, noMesShift: true };
+    if (!row) return { workplace, target: null, shifts: null, part: workplace === "100% Check" ? "Ruční zápis dat" : "Není naplánována směna v MES", output: null, difference: null, scrap: null, scrapPercent: null, badmark: null, ...targets, grossOee: null, grossQ: null, grossR: null, grossA: null, noMesShift: true, manualEntry: workplace === "100% Check" };
     const output=numberValue(row.totalOutput), scrap=numberValue(row.totalRejected), target=numberValue(row.shiftsTarget);
     return { workplace, target, shifts: row.shiftsCount, part: row.partmasters, output, difference: target !== null && target !== 0 && output !== null ? output / target : null, scrap,
       scrapPercent: output===null && scrap===null ? null : (scrap??0)/((scrap??0)+(output??0))||0,
