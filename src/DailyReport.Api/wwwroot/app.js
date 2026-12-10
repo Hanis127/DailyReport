@@ -124,7 +124,7 @@ function addCellNoteControl(cell,address) {
  const button=document.createElement("button"); button.type="button"; button.className="cell-note-marker"+(note?" has-note":"");
  button.textContent=note?"▣":"＋";
  button.title=note
-  ? note.text + "\\n\\n" + note.updatedBy + " · " + new Date(note.updatedAtUtc).toLocaleString()
+  ? note.text + "\n\n" + note.updatedBy + " · " + new Date(note.updatedAtUtc).toLocaleString()
   : "Add cell note";
  button.setAttribute("aria-label",note?"Open cell note":"Add cell note");
  button.addEventListener("click",event=>{event.stopPropagation();openCellNote(address,note);});
@@ -328,6 +328,7 @@ function makeCell(value, className = "") {
 }
 function renderRows() {
   rowsHead.replaceChildren(); rowsBody.replaceChildren();
+  document.querySelector("#day-notes-summary").hidden = !selectedSheet?.startsWith("day:");
   document.querySelector("#report-table").classList.toggle("imported-table", Boolean(importedWorkbook && selectedSheet?.startsWith("workbook:")));
   const query = workplaceSearch.value.trim().toLocaleLowerCase();
   exportSheetButton.disabled = !selectedSheet;
