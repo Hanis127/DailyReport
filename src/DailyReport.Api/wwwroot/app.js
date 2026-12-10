@@ -433,8 +433,8 @@ function getDailyRows(date) {
     const row = reportRows.find(item => dateKey(item.planDate) === date && String(item.unitName ?? "Unknown") === workplace);
     const targets = targetByWorkplace.get(workplace.toLocaleLowerCase()) ?? {};
     if (!row) return { workplace, target: null, shifts: null, part: "Není naplánována směna v MES", output: null, difference: null, scrap: null, scrapPercent: null, badmark: null, ...targets, grossOee: null, grossQ: null, grossR: null, grossA: null, noMesShift: true };
-    const output=numberValue(row.totalOutput), scrap=numberValue(row.totalRejected);
-    return { workplace, target: null, shifts: row.shiftsCount, part: row.partmasters, output, difference: null, scrap,
+    const output=numberValue(row.totalOutput), scrap=numberValue(row.totalRejected), target=numberValue(row.shiftsTarget);
+    return { workplace, target, shifts: row.shiftsCount, part: row.partmasters, output, difference: target !== null && target !== 0 && output !== null ? output / target : null, scrap,
       scrapPercent: output===null && scrap===null ? null : (scrap??0)/((scrap??0)+(output??0))||0,
       badmark: row.totalBadmark, ...targets, grossOee: row.grossOee, grossQ: row.q, grossR: row.r, grossA: row.grossA, noMesShift: false };
   });
