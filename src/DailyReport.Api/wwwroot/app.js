@@ -401,7 +401,12 @@ function applyDailyConditionalFormatting(cell, key, row) {
     return;
   }
   const value = numberValue(row[key]);
-  if (key === "difference" || key === "scrapPercent") {
+  if (key === "difference") {
+    if (value === null) return;
+    if (Math.abs(value) < 0.8) cell.classList.add("cf-red");
+    else if (Math.abs(value) >= 1) cell.classList.add("cf-green");
+    else cell.classList.add("cf-blue");
+  } else if (key === "scrapPercent") {
     if (value === null) return;
     if (Math.abs(value) > 0.025) cell.classList.add("cf-red");
     else if (Math.abs(value) <= 0.015) cell.classList.add("cf-green");
