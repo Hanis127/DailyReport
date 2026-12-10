@@ -19,6 +19,16 @@ let reportRows = [];
 let importedWorkbook = null;
 let selectedSheet = null;
 let workbookYear = null;
+
+let cellNotes = new Map();
+let activeNoteAddress = null;
+const noteDialog = document.querySelector("#cell-note-dialog");
+const noteText = document.querySelector("#cell-note-text");
+const noteMeta = document.querySelector("#cell-note-meta");
+const noteError = document.querySelector("#cell-note-error");
+const noteSaveButton = document.querySelector("#cell-note-save");
+const noteCancelButton = document.querySelector("#cell-note-cancel");
+const noteFields = { target:"targetOutput", shifts:"shifts", part:"partmasters", output:"mesOutput", difference:"difference", scrap:"scrap", scrapPercent:"scrapPercent", badmark:"badmark", grossOee:"grossOee", grossQ:"grossQ", grossR:"grossR", grossA:"grossA" };
 let workbookMonth = null;
 
 const dailyColumns = [
@@ -75,6 +85,47 @@ importButton.disabled = true;
 exportSheetButton.addEventListener("click", exportCurrentSheetCsv);
 exportSourceButton.addEventListener("click", () => { window.location.href = "/api/workbooks/export-source"; });
 
+
+function noteAddressKey(a) { return [a.reportYear,a.reportMonth,a.reportDate??"",a.workplaceKey??"",a.fieldKey,a.scopeKey??""].join("|"); }
+function currentNoteAddress(date, workplace, fieldKey) { const p=date.split("-").map(Number); return {reportYear:p[0],reportMonth:p[1],reportDate:date,workplaceKey:workplace,fieldKey,scopeKey:null}; }
+async function loadCellNotes(year,month) {
+ const response=await fetch("/api/cell-notes/"+year+"/"+month,{headers:{Accept:"application/json"}});
+ if(!response.ok) throw new Error("Could not load cell notes ("+response.status+").");
+ const notes=await response.json(); cellNotes=new Map(notes.map(n=>[noteAddressKey(n.address),n]));
+}
+function addCellNoteControl(cell,date,workplace,fieldKey) {
+ const address=currentNoteAddress(date,workplace,fieldKey), note=cellNotes.get(noteAddressKey(address));
+ const button=document.createElement("button"); button.type="button"; button.className="cell-note-marker"+(note?" has-note":"");
+ button.textContent=note?"▣":"＋"; button.title=note?"Note by "+note.updatedBy+" · "+new Date(note.updatedAtUtc).toLocaleString():"Add cell note";
+ button.setAttribute("aria-label",note?"Open cell note":"Add cell note");
+ button.addEventListener("click",event=>{event.stopPropagation();openCellNote(address,note);});
+ cell.classList.add("cell-note-enabled"); cell.append(button);
+}
+function openCellNote(address,note) {
+ activeNoteAddress=address; noteText.value=note?.text??"";
+ noteMeta.textContent=note?"Last updated by "+note.updatedBy+" · "+new Date(note.updatedAtUtc).toLocaleString()+" · revision "+note.revision:"New note · your Windows account will be recorded automatically.";
+ noteError.textContent=""; noteSaveButton.disabled=false; noteDialog.showModal(); noteText.focus();
+}
+async function saveCellNote() {
+ if(!activeNoteAddress)return;
+ const key=noteAddressKey(activeNoteAddress), existing=cellNotes.get(key);
+ noteSaveButton.disabled=true; noteError.textContent="Saving…";
+ try {
+  const response=await fetch("/api/cell-notes",{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({address:activeNoteAddress,text:noteText.value,expectedRevision:existing?.revision??null})});
+  const result=await response.json().catch(()=>({}));
+  if(response.status===409&&result.current) {
+   cellNotes.set(key,result.current); noteText.value=result.current.text;
+   noteMeta.textContent="Changed by "+result.current.updatedBy+" · "+new Date(result.current.updatedAtUtc).toLocaleString()+" · revision "+result.current.revision;
+   noteError.textContent="Someone else saved this note first. The latest version is shown; review it and save again if needed."; return;
+  }
+  if(!response.ok)throw new Error(result.error||result.detail||"Save failed ("+response.status+").");
+  cellNotes.set(key,result); noteDialog.close(); renderRows();
+ } catch(error) { noteError.textContent=error.message||"Could not save the note."; }
+ finally { noteSaveButton.disabled=false; }
+}
+noteSaveButton.addEventListener("click",saveCellNote);
+noteCancelButton.addEventListener("click",()=>noteDialog.close());
+
 function setStatus(message, isError = false) {
   statusBox.textContent = message;
   statusBox.classList.toggle("error", isError);
@@ -128,6 +179,7 @@ async function loadReport() {
     exportSourceButton.disabled = true;
     exportSheetButton.disabled = false;
     reportRows = data;
+    await loadCellNotes(workbookYear, workbookMonth);
     selectedSheet = "day:" + dateForDay(1);
     renderSheetTabs();
     updateSummary();
@@ -312,6 +364,7 @@ function renderRows() {
         applyDailyConditionalFormatting(cell, key, row);
         if (key === "workplace" && row.part !== "Není naplánována směna v MES") cell.classList.add("cf-workplace-orange");
       }
+      if (selectedSheet.startsWith("day:") && noteFields[key]) addCellNoteControl(cell, selectedSheet.slice(4), row.workplace, noteFields[key]);
       tr.append(cell);
     }
     rowsBody.append(tr);
