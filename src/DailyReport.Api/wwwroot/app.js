@@ -285,7 +285,9 @@ function renderRows() {
         : ["shifts", "output", "scrap", "badmark", "shiftsTarget", "shiftsCount", "totalOutput", "totalRejected", "totalBadmark"].includes(key)
           ? formatNumber(value, key.toLowerCase().includes("shift") ? 1 : 0)
           : key === "planDate" ? dateLabel(dateKey(value)) : value;
-      tr.append(makeCell(formatted, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric"));
+      const cell = makeCell(formatted, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric");
+      if (selectedSheet.startsWith("day:")) applyDailyConditionalFormatting(cell, key, row);
+      tr.append(cell);
     }
     rowsBody.append(tr);
   }
@@ -392,6 +394,31 @@ function renderPlaceholder(message) {
   tr.append(td); rowsBody.append(tr);
   rowsHead.replaceChildren();
 }
+function applyDailyConditionalFormatting(cell, key, row) {
+  const part = String(row.part ?? "");
+  if (part === "Není naplánována směna v MES") {
+    cell.classList.add("cf-grey");
+    return;
+  }
+  const value = numberValue(row[key]);
+  if (key === "difference" || key === "scrapPercent") {
+    if (value === null) return;
+    if (Math.abs(value) > 0.025) cell.classList.add("cf-red");
+    else if (Math.abs(value) <= 0.015) cell.classList.add("cf-green");
+    else cell.classList.add("cf-blue");
+  } else if (key === "grossOee") {
+    const target = numberValue(row.targetOee);
+    if (value === null || target === null) return;
+    if (value > target) cell.classList.add("cf-green");
+    else if (value < target * 0.9) cell.classList.add("cf-red");
+    else cell.classList.add("cf-blue");
+  } else if (key === "grossQ") {
+    const scrap = numberValue(row.scrapPercent);
+    if (value !== null && scrap !== null && value + scrap > 1.0001) cell.classList.add("cf-yellow");
+  } else if (key === "grossR" && value !== null && value > 1) {
+    cell.classList.add("cf-yellow");
+  }
+}
 function getDailyRows(date) {
   const workplaces = [...new Set(reportRows.map(row => String(row.unitName ?? "Unknown")))];
   return workplaces.map(workplace => {
@@ -426,4 +453,4 @@ function getMonthlyRows() {
       scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null, yield: null };
   });
 }
-restoreImportedWorkbook().then(() => loadReport());
+loadReport();
