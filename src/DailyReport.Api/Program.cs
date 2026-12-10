@@ -5,10 +5,21 @@ using ClosedXML.Excel;
 using System.Text;
 using System.Net;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Server.IISIntegration;
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
+builder.Services.AddAuthentication(IISDefaults.AuthenticationScheme);
+builder.Services.AddAuthorization(options =>
+{
+    // All API endpoints require the Windows identity supplied by IIS.
+    // Health endpoints explicitly opt out below.
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 builder.Services.AddHealthChecks()
     .AddCheck<DailyReportDatabaseHealthCheck>("dailyreport-database", tags: ["database"]);
 builder.Services.Configure<MesReportOptions>(
@@ -21,6 +32,8 @@ builder.Services.AddSingleton<ImportedWorkbookStore>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {
