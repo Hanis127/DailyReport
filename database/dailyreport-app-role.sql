@@ -23,12 +23,16 @@ IF DATABASE_PRINCIPAL_ID(N'DailyReportAppRole') IS NULL
 GO
 
 GRANT SELECT, INSERT, UPDATE ON OBJECT::dbo.ManualEntry TO [DailyReportAppRole];
-GRANT SELECT, INSERT, UPDATE ON OBJECT::dbo.CellNote TO [DailyReportAppRole];
+GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::dbo.CellNote TO [DailyReportAppRole];
 GRANT SELECT, INSERT ON OBJECT::dbo.ManualEntryAudit TO [DailyReportAppRole];
-GRANT SELECT, INSERT ON OBJECT::dbo.CellNoteAudit TO [DailyReportAppRole];
+
+-- Note deletion permanently removes its dependent audit rows in the same transaction.
+-- Clear any earlier explicit DENY DELETE before granting the narrow permission.
+REVOKE DELETE ON OBJECT::dbo.CellNoteAudit FROM [DailyReportAppRole];
+GRANT SELECT, INSERT, DELETE ON OBJECT::dbo.CellNoteAudit TO [DailyReportAppRole];
 
 DENY UPDATE, DELETE ON OBJECT::dbo.ManualEntryAudit TO [DailyReportAppRole];
-DENY UPDATE, DELETE ON OBJECT::dbo.CellNoteAudit TO [DailyReportAppRole];
+DENY UPDATE ON OBJECT::dbo.CellNoteAudit TO [DailyReportAppRole];
 GO
 
 /*
