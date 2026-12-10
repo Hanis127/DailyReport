@@ -64,5 +64,6 @@ BEGIN
 END;
 GO
 
-/* Runtime app identity: SELECT/INSERT/UPDATE on CellNote; SELECT/INSERT on CellNoteAudit.
-   Deny UPDATE/DELETE on audit history. Grant no permissions on DBCZMC01.ACTIN. */
+/* Runtime app identity permissions are configured by database/dailyreport-app-role.sql.
+   Permanent note deletion removes matching CellNoteAudit rows first, then CellNote,
+   in one transaction. Grant no permissions on DBCZMC01.ACTIN. */
