@@ -86,7 +86,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .report-status.error { color: #a52c35; background: #fff5f5; }
 .table-wrap { overflow: auto; max-height: 68vh; }
 table {
-  width: 100%; min-width: 1450px; border-collapse: separate; border-spacing: 0;
+  width: 100%; min-width: 0; table-layout: auto; border-collapse: separate; border-spacing: 0;
   font-size: 11px; font-variant-numeric: tabular-nums;
 }
 thead { position: sticky; top: 0; z-index: 2; }
@@ -224,3 +224,13 @@ td.row-number { position: sticky; left: 0; z-index: 1; min-width: 44px; text-ali
 #report-table td.cf-red { background: #f4cccc !important; color: #990000 !important; }
 #report-table td.cf-green { background: #92d050 !important; color: #172033 !important; }
 #report-table td.cf-blue { background: #00b0f0 !important; color: #172033 !important; }
+
+/* Wider desktop report layout to reduce horizontal scrolling. */
+.page { width: min(98vw, 1900px); }
+.report-panel { width: 100%; }
+.table-wrap { overflow-x: auto; }
+#report-table { min-width: 0; }
+#report-table th, #report-table td { padding-left: 7px; padding-right: 7px; }
+#report-table td { min-width: 62px; }
+#report-table th:first-child, #report-table td:first-child { min-width: 165px; }
+@media (max-width: 1100px) { #report-table { min-width: 1250px; } }
