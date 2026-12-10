@@ -12,7 +12,7 @@ DailyReport reads its production figures from the existing SQL Server stored pro
 | `UNIT_NAME` | Work center / unit label |
 | `SHIFTS_TARGET` | Planned shift target |
 | `SHIFTS_COUNT` | Count of shifts represented |
-| `Partmasters` | Partmaster/reference data returned by the procedure |
+| `Partmasters` | Partmaster/reference data returned by the procedure as text (`nvarchar`); preserve labels, delimiters, and nulls without numeric conversion |
 | `TOTAL_OUTPUT` | Output quantity as calculated by the procedure |
 | `TOTAL_REJECTED` | Rejected quantity |
 | `TOTAL_BADMARK` | Scrap/badmark quantity |
