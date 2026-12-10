@@ -1,6 +1,7 @@
 using DailyReport.Api.Contracts;
 using DailyReport.Api.Data;
 using DailyReport.Api.Domain;
+using Microsoft.AspNetCore.Mvc;
 
 namespace DailyReport.Api.Api;
 
@@ -84,7 +85,7 @@ public static class ReportInputEndpoints
         });
 
         endpoints.MapDelete("/api/cell-notes", async (
-            DeleteCellNoteRequest request,
+            [FromBody] DeleteCellNoteRequest request,
             ICellNoteStore store,
             HttpContext httpContext,
             CancellationToken cancellationToken) =>
