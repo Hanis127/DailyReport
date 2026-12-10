@@ -5,14 +5,11 @@ using DailyReport.Api.Domain;
 namespace DailyReport.Api.Api;
 
 /// <summary>
-/// HTTP endpoints for app-owned report inputs. The current deployment intentionally
-/// has no sign-in, so writes are attributed to the shared actor "internal-user".
-/// These stores enforce the dedicated DailyReport database boundary.
+/// HTTP endpoints for app-owned report inputs. Write attribution comes exclusively
+/// from the authenticated Windows identity provided by IIS.
 /// </summary>
 public static class ReportInputEndpoints
 {
-    private const string SharedActor = "internal-user";
-
     public static IEndpointRouteBuilder MapReportInputEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/manual-entries/{date}/{workplace}", async (
@@ -33,13 +30,17 @@ public static class ReportInputEndpoints
             string workplace,
             SaveManualEntryRequest request,
             IManualEntryStore store,
+            HttpContext httpContext,
             CancellationToken cancellationToken) =>
         {
+            if (!TryGetAuthenticatedActor(httpContext, out var actor))
+                return Results.Unauthorized();
+
             var errors = ManualEntryValidator.Validate(date, workplace, request);
             if (errors.Count > 0)
                 return Results.ValidationProblem(errors);
 
-            var result = await store.SaveAsync(date, workplace, request, SharedActor, cancellationToken);
+            var result = await store.SaveAsync(date, workplace, request, actor, cancellationToken);
             if (result.Saved)
                 return Results.Ok(result.Entry);
             if (result.CurrentEntry is not null)
@@ -63,14 +64,18 @@ public static class ReportInputEndpoints
         endpoints.MapPut("/api/cell-notes", async (
             SaveCellNoteRequest request,
             ICellNoteStore store,
+            HttpContext httpContext,
             CancellationToken cancellationToken) =>
         {
+            if (!TryGetAuthenticatedActor(httpContext, out var actor))
+                return Results.Unauthorized();
+
             var validationError = CellNoteValidator.Validate(
                 request.Address, request.Text, request.ExpectedRevision);
             if (validationError is not null)
                 return Results.BadRequest(new { error = validationError });
 
-            var result = await store.SaveAsync(request, SharedActor, cancellationToken);
+            var result = await store.SaveAsync(request, actor, cancellationToken);
             if (result.Saved)
                 return Results.Ok(result.Note);
             if (result.CurrentNote is not null)
@@ -79,5 +84,13 @@ public static class ReportInputEndpoints
         });
 
         return endpoints;
+    }
+
+    private static bool TryGetAuthenticatedActor(HttpContext context, out string actor)
+    {
+        actor = context.User.Identity?.Name?.Trim() ?? string.Empty;
+        return context.User.Identity?.IsAuthenticated == true &&
+               !string.IsNullOrWhiteSpace(actor) &&
+               actor.Length <= 256;
     }
 }
