@@ -11,7 +11,7 @@ public sealed record MesDailyReportRow
     public required string UnitName { get; init; }
     public decimal? ShiftsTarget { get; init; }
     public decimal? ShiftsCount { get; init; }
-    public decimal? Partmasters { get; init; }
+    public string? Partmasters { get; init; }
     public decimal? TotalOutput { get; init; }
     public decimal? TotalRejected { get; init; }
     public decimal? TotalBadmark { get; init; }
