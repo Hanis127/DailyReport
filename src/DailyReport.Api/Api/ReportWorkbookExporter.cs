@@ -183,10 +183,13 @@ public static class ReportWorkbookExporter
         rowIndex++;
 
         FormatBody(sheet, rowIndex - 1, DailyHeaders.Length);
-        for (var column = 10; column <= 17; column++)
-            sheet.Column(column).Style.NumberFormat.Format = "0.0%";
-        sheet.Column(8).Style.NumberFormat.Format = "0.0%";
+        // Difference OK and Scrap % intentionally keep one decimal place.
         sheet.Column(6).Style.NumberFormat.Format = "0.0%";
+        sheet.Column(8).Style.NumberFormat.Format = "0.0%";
+
+        // Target/Gross OEE, Q, R and A use two decimal places.
+        for (var column = 10; column <= 17; column++)
+            sheet.Column(column).Style.NumberFormat.Format = "0.00%";
         sheet.Column(1).Width = 28;
         sheet.Column(4).Width = 28;
         WriteLegend(sheet, rowIndex + 1, DailyHeaders.Length);
@@ -233,7 +236,8 @@ public static class ReportWorkbookExporter
             rowIndex++;
         }
         FormatBody(sheet, rowIndex - 1, MonthlyHeaders.Length);
-        sheet.Column(7).Style.NumberFormat.Format = "0.0%";
+        sheet.Column(7).Style.NumberFormat.Format = "0.00%";
+        sheet.Column(9).Style.NumberFormat.Format = "0.00%";
         sheet.Column(1).Width = 28;
         WriteLegend(sheet, rowIndex + 1, MonthlyHeaders.Length);
         sheet.SheetView.FreezeRows(1);
@@ -282,7 +286,7 @@ public static class ReportWorkbookExporter
         FormatBody(sheet, row - 1, DataHeaders.Length);
         sheet.Column(1).Style.DateFormat.Format = "dd.mm.yyyy";
         for (var column = 9; column <= 14; column++)
-            sheet.Column(column).Style.NumberFormat.Format = "0.0%";
+            sheet.Column(column).Style.NumberFormat.Format = "0.00%";
         sheet.Column(2).Width = 28;
         sheet.Column(5).Width = 28;
         WriteLegend(sheet, row + 1, DataHeaders.Length);
@@ -304,7 +308,7 @@ public static class ReportWorkbookExporter
         FormatBody(sheet, row - 1, headers.Length);
         sheet.Columns().AdjustToContents();
         sheet.Column(1).Width = 30;
-        sheet.Range(2, 2, row - 1, headers.Length).Style.NumberFormat.Format = "0.0%";
+        sheet.Range(2, 2, row - 1, headers.Length).Style.NumberFormat.Format = "0.00%";
         WriteLegend(sheet, row + 1, headers.Length);
         sheet.SheetView.FreezeRows(1);
     }
