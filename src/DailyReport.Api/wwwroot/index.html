@@ -5,63 +5,63 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>DailyReport | Production report</title>
-  <link rel="stylesheet" href="/styles.css?v=20261211-1">
-  <script src="/app.js?v=20261211-1" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261211-3">
+  <script src="/app.js?v=20261211-2" defer></script>
 </head>
 <body>
   <header class="app-header">
     <div class="brand-mark" aria-hidden="true">DR</div>
-    <div class="brand-copy"><h1>DailyReport</h1><p>MES production report</p></div>
-    <span class="source-pill"><span class="status-dot"></span> MES · read only</span>
+    <div class="brand-copy"><h1>DailyReport</h1><p data-i18n>MES production report</p></div>
+    <div class="header-actions"><label class="language-label" for="language-picker" data-i18n="Language">Language</label><select id="language-picker" aria-label="Language"><option value="en">English</option><option value="cs">Čeština</option></select><span class="source-pill"><span class="status-dot"></span> <span data-i18n>MES · read only</span></span></div>
   </header>
 
   <main class="page">
     <section class="page-heading">
       <div>
-        <p class="eyebrow">PRODUCTION REPORT</p>
-        <h2 id="page-title">Daily production report</h2>
-        <p class="muted">Excel-inspired layout · import your local .xlsm/.xlsx to inspect original sheets; MES remains read-only.</p>
+        <p class="eyebrow" data-i18n>PRODUCTION REPORT</p>
+        <h2 id="page-title" data-i18n>Daily production report</h2>
+        <p class="muted" data-i18n>Excel-inspired layout · import your local .xlsm/.xlsx to inspect original sheets; MES remains read-only.</p>
       </div>
       <div class="period-control">
         <button id="previous-month" class="button-secondary month-step" type="button" aria-label="Previous month">‹</button>
-        <label for="report-month">Month</label>
+        <label for="report-month" data-i18n>Month</label>
         <input id="report-month" type="month">
         <button id="next-month" class="button-secondary month-step" type="button" aria-label="Next month">›</button>
-        <button id="load-report" type="button">Load report</button>
+        <button id="load-report" type="button" data-i18n>Load report</button>
       </div>
     </section>
 
-    <section class="summary-strip" aria-label="Monthly totals">
+    <section class="summary-strip" aria-label="Monthly totals" data-i18n-aria-label>
       <div><span class="summary-label">MES OK pcs.</span><strong id="total-output">—</strong></div>
       <div><span class="summary-label">Scrap</span><strong id="total-rejected">—</strong></div>
       <div><span class="summary-label">Badmark</span><strong id="total-badmark">—</strong></div>
-      <div><span class="summary-label">Workplace records</span><strong id="row-count">—</strong></div>
+      <div><span class="summary-label" data-i18n>Workplace records</span><strong id="row-count">—</strong></div>
     </section>
 
     <section class="report-panel">
       <div class="report-toolbar">
         <div>
-          <h3 id="report-heading">Daily report</h3>
-          <p id="report-caption" class="muted">Loading the current month…</p>
+          <h3 id="report-heading" data-i18n>Daily report</h3>
+          <p id="report-caption" class="muted" data-i18n>Loading the current month…</p>
         </div>
         <div class="toolbar-controls">
-          <label class="import-control" for="workbook-file">Excel file</label>
+          <label class="import-control" for="workbook-file" data-i18n>Excel file</label>
           <input id="workbook-file" class="file-input" type="file" accept=".xlsx,.xlsm,.xls">
-          <button id="import-workbook" class="button-secondary" type="button">Import workbook</button>
-          <button id="export-sheet" class="button-secondary" type="button" disabled>Export sheet CSV</button>
-          <button id="export-source" class="button-secondary" type="button" disabled>Download Excel</button>
-          <label for="workplace-search">Find workplace</label>
-          <input id="workplace-search" type="search" placeholder="Workplace…" autocomplete="off">
-          <button id="refresh-report" class="button-secondary" type="button" disabled>Refresh</button>
+          <button id="import-workbook" class="button-secondary" type="button" data-i18n>Import workbook</button>
+          <button id="export-sheet" class="button-secondary" type="button" disabled data-i18n>Export sheet CSV</button>
+          <button id="export-source" class="button-secondary" type="button" disabled data-i18n>Download Excel</button>
+          <label for="workplace-search" data-i18n>Find workplace</label>
+          <input id="workplace-search" type="search" placeholder="Workplace…" data-i18n-placeholder autocomplete="off">
+          <button id="refresh-report" class="button-secondary" type="button" disabled data-i18n>Refresh</button>
         </div>
       </div>
 
       <div id="report-status" class="report-status" role="status" aria-live="polite">Loading current month…</div>
-      <div id="report-legend" aria-label="Excel row and cell color legend">
-        <span class="legend-item"><span class="legend-swatch legend-manual"></span>MES není zapojen – ruční zápis do tabulky</span>
-        <span class="legend-item"><span class="legend-swatch legend-fieldclient"></span>MES zapojen – ruční zapisování do FieldClient</span>
-        <span class="legend-item"><span class="legend-swatch legend-no-mes"></span>Není naplánována směna v MES</span>
-        <span class="legend-item"><span class="legend-swatch legend-total"></span>Součet linek / Workplace oranžově</span>
+      <div id="report-legend" aria-label="Excel row and cell color legend" data-i18n-aria-label>
+        <span class="legend-item"><span class="legend-swatch legend-manual"></span><span data-i18n>MES not connected – manual entry in the table</span>
+        <span class="legend-item"><span class="legend-swatch legend-fieldclient"></span><span data-i18n>MES connected – manual entry in FieldClient</span>
+        <span class="legend-item"><span class="legend-swatch legend-no-mes"></span><span data-i18n>No shift scheduled in MES</span>
+        <span class="legend-item"><span class="legend-swatch legend-total"></span><span data-i18n>Line total / Workplace highlighted in orange</span>
       </div>
       <div class="table-wrap">
         <table id="report-table">
@@ -72,50 +72,50 @@
       <nav id="sheet-tabs" class="sheet-tabs" aria-label="Workbook sheets"><span class="muted">Import an Excel workbook or load MES data.</span></nav>
       <section id="day-notes-summary" class="day-notes-summary" aria-live="polite" hidden></section>
       <footer class="table-footer">
-        <span id="visible-count">0 rows</span>
+        <span id="visible-count" data-i18n>0 rows</span>
         <span>Imported workbook values are read-only in this preview. Uploads stay in app memory and are not committed to Git.</span>
       </footer>
     </section>
 
     <aside class="data-note">
-      <strong>Data mapping note</strong>
-      <p>The MES procedure provides actual production and KPI values. KPI targets are maintained in the visible nové_targety reference sheet. Target OK pcs. still requires its source value; production ACTIN remains read-only.</p>
+      <strong data-i18n>Data mapping note</strong>
+      <p data-i18n>The MES procedure provides actual production and KPI values. KPI targets are maintained in the visible nové_targety reference sheet. Target OK pcs. still requires its source value; production ACTIN remains read-only.</p>
     </aside>
   
     <dialog id="cell-note-dialog" class="cell-note-dialog" aria-labelledby="cell-note-title">
       <form method="dialog" class="cell-note-form">
-        <h3 id="cell-note-title">Cell note</h3>
+        <h3 id="cell-note-title" data-i18n>Cell note</h3>
         <p id="cell-note-meta" class="cell-note-meta"></p>
-        <label for="cell-note-text">Note</label>
-        <textarea id="cell-note-text" maxlength="4000" rows="7" placeholder="Write a note for this cell…"></textarea>
+        <label for="cell-note-text" data-i18n>Note</label>
+        <textarea id="cell-note-text" maxlength="4000" rows="7" placeholder="Write a note for this cell…" data-i18n-placeholder></textarea>
         <p id="cell-note-error" class="cell-note-error" role="status" aria-live="polite"></p>
         <div class="cell-note-actions">
-          <button id="cell-note-cancel" class="button-secondary" type="button">Cancel</button>
-          <button id="cell-note-delete" class="button-danger" type="button" hidden>Delete note</button>
-          <button id="cell-note-save" type="button">Save note</button>
+          <button id="cell-note-cancel" class="button-secondary" type="button" data-i18n>Cancel</button>
+          <button id="cell-note-delete" class="button-danger" type="button" hidden data-i18n>Delete note</button>
+          <button id="cell-note-save" type="button" data-i18n>Save note</button>
         </div>
       </form>
     </dialog>
 
     <dialog id="manual-entry-dialog" class="cell-note-dialog manual-entry-dialog" aria-labelledby="manual-entry-title">
       <form method="dialog" class="cell-note-form">
-        <h3 id="manual-entry-title">Ruční zadání – 100% Check</h3>
+        <h3 id="manual-entry-title" data-i18n>Enter values – 100% Check</h3>
         <p id="manual-entry-meta" class="cell-note-meta"></p>
         <div class="manual-entry-fields">
-          <label for="manual-targetOkPieces">Target OK pcs.</label><input id="manual-targetOkPieces" type="number" min="0" step="0.001" inputmode="decimal">
-          <label for="manual-shiftCount">Počet směn</label><input id="manual-shiftCount" type="number" min="0" max="31" step="0.001" inputmode="decimal">
-          <label for="manual-producedPieces">Vyrobeno OK ks</label><input id="manual-producedPieces" type="number" min="0" step="0.001" inputmode="decimal">
-          <label for="manual-rejects">Scrap</label><input id="manual-rejects" type="number" min="0" step="0.001" inputmode="decimal">
-          <label for="manual-badmark">Badmark</label><input id="manual-badmark" type="number" min="0" step="0.001" inputmode="decimal">
+          <label for="manual-targetOkPieces" data-i18n>Target OK pcs.</label><input id="manual-targetOkPieces" type="number" min="0" step="0.001" inputmode="decimal">
+          <label for="manual-shiftCount" data-i18n>Number of shifts</label><input id="manual-shiftCount" type="number" min="0" max="31" step="0.001" inputmode="decimal">
+          <label for="manual-producedPieces" data-i18n>Produced OK pcs.</label><input id="manual-producedPieces" type="number" min="0" step="0.001" inputmode="decimal">
+          <label for="manual-rejects" data-i18n>Scrap</label><input id="manual-rejects" type="number" min="0" step="0.001" inputmode="decimal">
+          <label for="manual-badmark" data-i18n>Badmark</label><input id="manual-badmark" type="number" min="0" step="0.001" inputmode="decimal">
         </div>
         <p id="manual-entry-error" class="cell-note-error" role="status" aria-live="polite"></p>
         <div class="cell-note-actions">
-          <button id="manual-entry-cancel" class="button-secondary" type="button">Zrušit</button>
-          <button id="manual-entry-save" type="button">Uložit</button>
+          <button id="manual-entry-cancel" class="button-secondary" type="button" data-i18n>Cancel</button>
+          <button id="manual-entry-save" type="button" data-i18n>Save</button>
         </div>
       </form>
     </dialog>
   </main>
-  <footer class="app-footer">DailyReport · Internal application prototype</footer>
+  <footer class="app-footer" data-i18n>DailyReport · Internal application prototype</footer>
 </body>
 </html>
