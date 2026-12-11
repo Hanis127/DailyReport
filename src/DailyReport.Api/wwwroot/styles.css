@@ -315,11 +315,23 @@ td.cell-note-enabled:hover .cell-note-marker, td.cell-note-enabled:focus-within 
 .sheet-tab.monthly-tab.active { color: #fff; background: #ed7d31; border-color: #d66b22; box-shadow: 0 -2px 0 #a94e12 inset; }
 #report-table.monthly-table th:first-child,
 #report-table.monthly-table td:first-child { border-right: 2px solid #222 !important; }
-#report-table tbody tr.monthly-row-manual td { background: #ead7ef !important; }
-#report-table tbody tr.monthly-row-manual td:first-child { background: #fce4d6 !important; }
-#report-table tbody tr.monthly-row-no-mes td { background: #fff !important; }
-#report-table tbody tr.monthly-row-no-mes td:first-child { background: #fce4d6 !important; }
-#report-table tbody tr.monthly-row-no-mes td.cf-grey { background: #d9d9d9 !important; }
+/* Monthly status fills apply only to the requested cells; Difference and Scrap % keep conditional formatting. */
+#report-table tbody tr.monthly-row-manual td:nth-child(2),
+#report-table tbody tr.monthly-row-manual td:nth-child(3),
+#report-table tbody tr.monthly-row-manual td:nth-child(4),
+#report-table tbody tr.monthly-row-manual td:nth-child(6),
+#report-table tbody tr.monthly-row-manual td:nth-child(8),
+#report-table tbody tr.monthly-row-manual td:nth-child(9) { background: #ead7ef !important; }
+#report-table tbody tr.monthly-row-no-mes td:nth-child(n+2) { background: #d9d9d9 !important; }
+#report-table tbody tr.monthly-row-fieldclient td:nth-child(2),
+#report-table tbody tr.monthly-row-fieldclient td:nth-child(3),
+#report-table tbody tr.monthly-row-fieldclient td:nth-child(4),
+#report-table tbody tr.monthly-row-fieldclient td:nth-child(6),
+#report-table tbody tr.monthly-row-fieldclient td:nth-child(8),
+#report-table tbody tr.monthly-row-fieldclient td:nth-child(9) { background: #c6e4f5 !important; }
+#report-table tbody tr.monthly-row-manual td:first-child,
+#report-table tbody tr.monthly-row-no-mes td:first-child,
+#report-table tbody tr.monthly-row-fieldclient td:first-child { background: #fce4d6 !important; color: #70401e !important; }
 #report-table tbody tr.monthly-total-row td { border-bottom: 2px solid #8799b1; }
 #report-table tbody tr.monthly-total-row td:first-child { background: #fce4d6 !important; }
 #report-table tbody tr.monthly-total-row td.cf-green { background: #92d050 !important; }
@@ -343,9 +355,7 @@ td.cell-note-enabled:hover .cell-note-marker, td.cell-note-enabled:focus-within 
 }
 
 
-/* BG Press 1 is MES-connected / FieldClient: blue row, orange Workplace. */
-#report-table tbody tr.monthly-row-fieldclient td { background: #c6e4f5 !important; }
-#report-table tbody tr.monthly-row-fieldclient td:first-child,
+/* BG Press 1 daily row remains blue, with Workplace orange. */
 #report-table tbody tr.row-fieldclient td:first-child { background: #fce4d6 !important; color: #70401e !important; }
 
 /* Daily web table: match the monthly table frame and keep Workplace separated. */
