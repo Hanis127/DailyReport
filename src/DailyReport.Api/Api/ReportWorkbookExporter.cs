@@ -200,11 +200,17 @@ public static class ReportWorkbookExporter
         {
             var output = group.Sum(row => row.TotalOutput ?? 0m);
             var scrap = group.Sum(row => row.TotalRejected ?? 0m);
-            WriteValues(sheet, rowIndex++, [
+            var currentRow = rowIndex++;
+            WriteValues(sheet, currentRow, [
                 group.Key, null, group.Sum(row => row.ShiftsCount ?? 0m), output,
                 null, scrap, output + scrap > 0 ? scrap / (output + scrap) : null,
                 group.Sum(row => row.TotalBadmark ?? 0m), null
             ]);
+            if (group.Key.Equals("BG Press 1", StringComparison.OrdinalIgnoreCase))
+            {
+                sheet.Row(currentRow).Style.Fill.BackgroundColor = XLColor.FromHtml("#c6e4f5");
+                sheet.Cell(currentRow, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+            }
         }
 
         var manual = manualEntries.Where(entry => entry.Workplace == "100% Check").ToArray();
@@ -218,6 +224,8 @@ public static class ReportWorkbookExporter
                 output + scrap > 0 ? scrap / (output + scrap) : null,
                 manual.Sum(entry => entry.Badmark ?? 0m), null
             ]);
+            sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
+            sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
             rowIndex++;
         }
         FormatBody(sheet, rowIndex - 1, MonthlyHeaders.Length);
@@ -240,6 +248,11 @@ public static class ReportWorkbookExporter
                 entry.Badmark, entry.CreatedBy, entry.CreatedAtUtc.UtcDateTime,
                 entry.UpdatedBy, entry.UpdatedAtUtc.UtcDateTime, entry.Revision
             ]);
+            if (entry.Workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase))
+            {
+                sheet.Row(row - 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
+                sheet.Cell(row - 1, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+            }
         }
         FormatBody(sheet, row - 1, headers.Length);
         sheet.Column(1).Style.NumberFormat.Format = "dd.mm.yyyy";
