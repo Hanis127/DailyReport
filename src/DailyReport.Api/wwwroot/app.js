@@ -223,12 +223,6 @@ previousMonthButton.addEventListener("click", () => shiftMonth(-1));
 nextMonthButton.addEventListener("click", () => shiftMonth(1));
 workplaceSearch.addEventListener("input", renderRows);
 monthInput.addEventListener("keydown", event => { if (event.key === "Enter") loadReport(); });
-importButton.addEventListener("click", importWorkbook);
-workbookFile.addEventListener("change", () => {
-  importButton.disabled = !workbookFile.files.length;
-  if (workbookFile.files.length) setStatus(`Ready to import ${workbookFile.files[0].name}.`);
-});
-importButton.disabled = true;
 exportSheetButton.addEventListener("click", exportCurrentSheetCsv);
 exportSourceButton.addEventListener("click", () => {
   if (!workbookYear || !workbookMonth) return;
@@ -512,7 +506,7 @@ function renderSheetTabs() {
   }
   if (!workbookYear || !workbookMonth) {
     const empty = document.createElement("span"); empty.className = "muted";
-    empty.textContent = "Import an Excel workbook or load MES data."; sheetTabs.append(empty); return;
+    empty.textContent = "Load a month of MES data."; sheetTabs.append(empty); return;
   }
   const daysInMonth = new Date(workbookYear, workbookMonth, 0).getDate();
   for (let day = 1; day <= daysInMonth; day++) {
@@ -574,7 +568,7 @@ function renderRows() {
   document.querySelector("#report-table").classList.toggle("imported-table", Boolean(importedWorkbook && selectedSheet?.startsWith("workbook:")));
   const query = workplaceSearch.value.trim().toLocaleLowerCase();
   exportSheetButton.disabled = !selectedSheet;
-  if (!selectedSheet) { renderPlaceholder("Import an Excel workbook or load a month of MES data."); return; }
+  if (!selectedSheet) { renderPlaceholder("Load a month of MES data."); return; }
 
   if (selectedSheet.startsWith("workbook:")) {
     renderImportedSheet(selectedSheet.slice("workbook:".length), query);
