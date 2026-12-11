@@ -26,6 +26,19 @@ public static class ReportInputEndpoints
             return entry is null ? Results.NotFound() : Results.Ok(entry);
         });
 
+        endpoints.MapGet("/api/manual-entries/month/{year:int}/{month:int}", async (
+            int year,
+            int month,
+            IManualEntryStore store,
+            CancellationToken cancellationToken) =>
+        {
+            if (year is < 2000 or > 2100 || month is < 1 or > 12)
+                return Results.BadRequest(new { error = "Report year or month is outside the supported range." });
+
+            var entries = await store.ListMonthAsync(year, month, cancellationToken);
+            return Results.Ok(entries);
+        });
+
         endpoints.MapPut("/api/manual-entries/{date}/{workplace}", async (
             DateOnly date,
             string workplace,
