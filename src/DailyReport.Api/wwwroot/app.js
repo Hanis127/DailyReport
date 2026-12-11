@@ -451,7 +451,7 @@ function renderSheetTabs() {
     const weekend = dateObject.getDay() === 0 || dateObject.getDay() === 6;
     addSheetTab(date, dateLabel(date), "day:" + date, weekend ? "weekend" : "");
   }
-  addSheetTab("Měsíční", "Měsíční", "monthly", "special");
+  addSheetTab("Měsíční", "Měsíční", "monthly", "special monthly-tab");
   addSheetTab("Ruční_zadání", "Ruční zadání", "manual", "special");
   addSheetTab("Data", "Data", "data", "special");
   addSheetTab("nové_targety", "nové targety", "targets", "special");
@@ -500,6 +500,7 @@ function renderManualEntrySheet(query) {
 
 function renderRows() {
   rowsHead.replaceChildren(); rowsBody.replaceChildren();
+  document.querySelector("#report-table").classList.toggle("monthly-table", selectedSheet === "monthly");
   document.querySelector("#day-notes-summary").hidden = !selectedSheet?.startsWith("day:");
   const query = workplaceSearch.value.trim().toLocaleLowerCase();
   exportSheetButton.disabled = !selectedSheet;
