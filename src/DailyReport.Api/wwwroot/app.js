@@ -129,7 +129,7 @@ async function saveManualEntry() {
     const date=activeManualDate, key=manualEntryKey(date);
     const response=await fetch(`/api/manual-entries/${encodeURIComponent(date)}/${encodeURIComponent("100% Check")}`,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({...values,expectedRevision:activeManualEntry?.revision??null})});
     const result=await response.json().catch(()=>({}));
-    if(response.status===409&&result.current){activeManualEntry=result.current;manualMeta.textContent=`Changed by ${result.current.updatedBy} · revision ${result.current.revision}`;manualError.textContent="Another user saved this entry first. Close and reopen the editor to review the latest values.";return;}
+    if(response.status===409&&result.current){activeManualEntry=result.current;manualEntries.set(key,result.current);for(const [field,input] of Object.entries(manualInputs))input.value=result.current[field]??"";manualMeta.textContent=`Changed by ${result.current.updatedBy} · revision ${result.current.revision}`;manualError.textContent="Another user saved this entry first. The latest values are now loaded; review them and save again if needed.";return;}
     if(!response.ok)throw new Error(result.error||result.detail||`Save failed (${response.status}).`);
     manualEntries.set(key,result); activeManualEntry=result; manualDialog.close();
     if(selectedSheet===`day:${date}`)renderRows();
