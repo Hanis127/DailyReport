@@ -145,13 +145,10 @@ const rowsBody = document.querySelector("#report-rows");
 const sheetTabs = document.querySelector("#sheet-tabs");
 const caption = document.querySelector("#report-caption");
 const visibleCount = document.querySelector("#visible-count");
-const workbookFile = document.querySelector("#workbook-file");
-const importButton = document.querySelector("#import-workbook");
 const exportSheetButton = document.querySelector("#export-sheet");
 const exportSourceButton = document.querySelector("#export-source");
 
 let reportRows = [];
-let importedWorkbook = null;
 let selectedSheet = null;
 let workbookYear = null;
 
@@ -419,7 +416,6 @@ async function loadReport() {
     }
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("The API returned an unexpected report format.");
-    importedWorkbook = null;
     exportSourceButton.disabled = false;
     exportSheetButton.disabled = false;
     reportRows = data;
@@ -441,69 +437,11 @@ async function loadReport() {
     setStatus(error.message || "Unable to load report.", true);
   } finally { loadButton.disabled = false; }
 }
-async function importWorkbook() {
-  const file = workbookFile.files[0];
-  if (!file) { setStatus("Choose an Excel workbook first.", true); return; }
-  if (file.size > 25 * 1024 * 1024) { setStatus("Maximum workbook size is 25 MB.", true); return; }
-  importButton.disabled = true;
-  setStatus(`Importing ${file.name}…`);
-  try {
-    const response = await fetch("/api/workbooks/import", {
-      method: "POST",
-      headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(file.name) },
-      body: file
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || result.detail || "Workbook import failed.");
-    const loaded = await fetch("/api/workbooks/imported");
-    if (!loaded.ok) throw new Error("The imported workbook could not be loaded.");
-    importedWorkbook = await loaded.json();
-    exportSourceButton.disabled = false;
-    exportSheetButton.disabled = false;
-    reportRows = [];
-    selectedSheet = importedWorkbook.sheets.length ? "workbook:" + importedWorkbook.sheets[0].name : null;
-    updateSummary();
-    renderSheetTabs();
-    renderRows();
-    const sheetSummary = result.sheets.map(sheet => `${sheet.name}: ${sheet.rowCount} rows`).join(" · ");
-    caption.textContent = `${importedWorkbook.fileName} · imported locally`;
-    setStatus(result.warning || `Imported ${result.sheetCount} worksheets into this running app. ${sheetSummary}`, Boolean(result.warning));
-  } catch (error) {
-    setStatus(error.message || "Workbook import failed.", true);
-  } finally { importButton.disabled = !workbookFile.files.length; }
-}
-async function restoreImportedWorkbook() {
-  try {
-    const response = await fetch("/api/workbooks/imported");
-    if (!response.ok) return;
-    importedWorkbook = await response.json();
-    exportSourceButton.disabled = false;
-    exportSheetButton.disabled = false;
-    if (!importedWorkbook?.sheets?.length) return;
-    selectedSheet = "workbook:" + importedWorkbook.sheets[0].name;
-    renderSheetTabs();
-    renderRows();
-    caption.textContent = `${importedWorkbook.fileName} · imported locally`;
-    setStatus(`Restored local workbook with ${importedWorkbook.sheets.length} worksheets.`);
-  } catch { /* The MES report remains usable if no local workbook was imported. */ }
-}
-function sheetDateLabel(value) {
-  const [year, month, day] = value.split("-");
-  return `${day}.${month}.${year}`;
-}
 function dateForDay(day) {
   return `${workbookYear}-${String(workbookMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 function renderSheetTabs() {
   sheetTabs.replaceChildren();
-  if (importedWorkbook?.sheets?.length) {
-    for (const sheet of importedWorkbook.sheets) {
-      const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(sheet.name);
-      const extra = match ? ([0, 6].includes(new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])).getDay()) ? "weekend" : "") : "special";
-      addSheetTab(sheet.name, sheet.name, "workbook:" + sheet.name, extra);
-    }
-    return;
-  }
   if (!workbookYear || !workbookMonth) {
     const empty = document.createElement("span"); empty.className = "muted";
     empty.textContent = "Load a month of MES data."; sheetTabs.append(empty); return;
@@ -531,10 +469,10 @@ function addSheetTab(label, text, key, extraClass = "") {
   sheetTabs.append(button);
 }
 function updateSummary() {
-  document.querySelector("#row-count").textContent = importedWorkbook ? "Excel import" : reportRows.length.toLocaleString();
-  document.querySelector("#total-output").textContent = importedWorkbook ? "—" : formatNumber(sum(reportRows, "totalOutput"));
-  document.querySelector("#total-rejected").textContent = importedWorkbook ? "—" : formatNumber(sum(reportRows, "totalRejected"));
-  document.querySelector("#total-badmark").textContent = importedWorkbook ? "—" : formatNumber(sum(reportRows, "totalBadmark"));
+  document.querySelector("#row-count").textContent = reportRows.length.toLocaleString();
+  document.querySelector("#total-output").textContent = formatNumber(sum(reportRows, "totalOutput"));
+  document.querySelector("#total-rejected").textContent = formatNumber(sum(reportRows, "totalRejected"));
+  document.querySelector("#total-badmark").textContent = formatNumber(sum(reportRows, "totalBadmark"));
 }
 function makeCell(value, className = "") {
   const td = document.createElement("td");
@@ -565,15 +503,10 @@ function renderManualEntrySheet(query) {
 function renderRows() {
   rowsHead.replaceChildren(); rowsBody.replaceChildren();
   document.querySelector("#day-notes-summary").hidden = !selectedSheet?.startsWith("day:");
-  document.querySelector("#report-table").classList.toggle("imported-table", Boolean(importedWorkbook && selectedSheet?.startsWith("workbook:")));
   const query = workplaceSearch.value.trim().toLocaleLowerCase();
   exportSheetButton.disabled = !selectedSheet;
   if (!selectedSheet) { renderPlaceholder("Load a month of MES data."); return; }
 
-  if (selectedSheet.startsWith("workbook:")) {
-    renderImportedSheet(selectedSheet.slice("workbook:".length), query);
-    return;
-  }
   if (selectedSheet === "manual") { renderManualEntrySheet(query); return; }
   if (selectedSheet === "targets") { renderTargetRows(query); return; }
 
@@ -669,65 +602,6 @@ function excelPercentText(value) {
   const n = typeof value === "number" ? value : Number(String(value).replace(",", "."));
   return Number.isFinite(n) ? `${(n * 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%` : String(value);
 }
-function renderImportedSheet(name, query) {
-  const sheet = importedWorkbook.sheets.find(item => item.name === name);
-  if (!sheet) { renderPlaceholder("Worksheet not found in imported workbook."); return; }
-  const headerIndex = findHeaderRow(sheet.rows);
-  const maxColumns = Math.max(1, ...sheet.rows.map(row => row.length));
-  const headerValues = headerIndex >= 0 ? sheet.rows[headerIndex] : Array.from({ length: maxColumns }, (_, i) => columnName(i));
-  setHeading(name, `${sheet.rows.length.toLocaleString()} rows · original Excel layout and cell formatting`);
-  const header = document.createElement("tr");
-  for (let column = 0; column < maxColumns; column++) {
-    const th = document.createElement("th");
-    th.textContent = String(headerValues[column] ?? "").trim() || columnName(column);
-    applyCellStyle(th, sheet.styles?.[headerIndex]?.[column]);
-    if (sheet.columnWidths?.[column]) th.style.minWidth = `${Math.max(48, Math.min(300, sheet.columnWidths[column] * 7))}px`;
-    header.append(th);
-  }
-  rowsHead.append(header);
-  const matchingRows = sheet.rows.map((cells, index) => ({ cells, index }))
-    .filter(item => item.index !== headerIndex && (headerIndex < 0 || item.index > headerIndex))
-    .filter(item => !query || item.cells.some(value => String(value ?? "").toLocaleLowerCase().includes(query)));
-  const displayRows = matchingRows.slice(0, 1500);
-  for (const item of displayRows) {
-    const tr = document.createElement("tr");
-    for (let column = 0; column < maxColumns; column++) {
-      const rawValue = item.cells[column] ?? "";
-      const percentColumns = [6, 8, 10, 11, 12, 13, 14, 15, 16, 17];
-      const td = makeCell(percentColumns.includes(column + 1) ? excelPercentText(rawValue) : rawValue);
-      applyCellStyle(td, sheet.styles?.[item.index]?.[column]);
-      if (sheet.columnWidths?.[column]) td.style.minWidth = `${Math.max(48, Math.min(300, sheet.columnWidths[column] * 7))}px`;
-      tr.append(td);
-    }
-    rowsBody.append(tr);
-  }
-  if (!displayRows.length) renderPlaceholder("No cells match the search.");
-  visibleCount.textContent = `${displayRows.length.toLocaleString()} of ${matchingRows.length.toLocaleString()} matching rows`;
-  exportSheetButton.disabled = displayRows.length === 0;
-  if (matchingRows.length > 1500) setStatus(`Showing first 1,500 matching rows of ${matchingRows.length.toLocaleString()}. Use search to narrow the sheet.`);
-}
-function findHeaderRow(rows) {
-  const maxScan = Math.min(rows.length, 12);
-  for (let index = 0; index < maxScan; index++) {
-    const values = rows[index].map(value => String(value ?? "").trim().toLocaleLowerCase());
-    const joined = values.join("|");
-    if (joined.includes("workplace") && (joined.includes("target") || joined.includes("mes"))) return index;
-    if (joined.includes("plan_date") && joined.includes("unit_name")) return index;
-    if (values.includes("index") && values.includes("datum") && values.includes("linka")) return index;
-    if (values.includes("line") && joined.includes("target gross")) return index;
-    if (values.includes("workplace") || values.includes("plan_date")) return index;
-  }
-  return -1;
-}
-function applyCellStyle(element, style) {
-  if (!style) return;
-  if (style.background && style.background !== "#FFFFFF") element.style.backgroundColor = style.background;
-  if (style.foreground && style.foreground !== "#000000") element.style.color = style.foreground;
-  if (style.bold) element.style.fontWeight = "700";
-  if (style.italic) element.style.fontStyle = "italic";
-  if (style.center) element.style.textAlign = "center";
-  if (style.wrapText) element.style.whiteSpace = "normal";
-}
 function exportCurrentSheetCsv() {
   const table = document.querySelector("#report-table");
   const rows = [...table.querySelectorAll("tr")].map(row => [...row.cells].map(cell => cell.textContent ?? ""));
@@ -740,9 +614,7 @@ function exportCurrentSheetCsv() {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  const name = selectedSheet?.startsWith("workbook:")
-    ? selectedSheet.slice("workbook:".length)
-    : selectedSheet === "monthly" ? "Mesicni"
+  const name = selectedSheet === "monthly" ? "Mesicni"
     : selectedSheet?.startsWith("day:") ? selectedSheet.slice(4) : selectedSheet || "DailyReport";
   anchor.download = `${name.replaceAll(/[\\\\/:*?"<>|]/g, "_")}.csv`;
   anchor.click();
