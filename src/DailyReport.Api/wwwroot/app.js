@@ -230,11 +230,11 @@ async function saveManualEntry() {
     const raw=input.value.trim();
     if(raw===""){values[key]=null;continue;}
     const value=Number(raw);
-    if(!Number.isFinite(value)||value<0){manualError.textContent="Enter non-negative numeric values in all fields.";return;}
+    if(!Number.isFinite(value)||value<0){manualError.textContent=tr("Enter non-negative numeric values in all fields.");return;}
     values[key]=value;
   }
-  if(values.shiftCount!==null&&values.shiftCount>31){manualError.textContent="Shift count cannot exceed 31.";return;}
-  manualSaveButton.disabled=true; manualError.textContent="Saving to the DailyReport application database…";
+  if(values.shiftCount!==null&&values.shiftCount>31){manualError.textContent=tr("Shift count cannot exceed 31.");return;}
+  manualSaveButton.disabled=true; manualError.textContent=tr("Saving to the DailyReport application database…");
   try {
     const date=activeManualDate, key=manualEntryKey(date);
     const response=await fetch(`/api/manual-entries/${encodeURIComponent(date)}/${encodeURIComponent("100% Check")}`,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({...values,expectedRevision:activeManualEntry?.revision??null})});
@@ -276,7 +276,7 @@ function renderDayNotesSummary() {
  for(const note of notes) {
   const item=document.createElement("article"); item.className="day-note-item";
   const top=document.createElement("div"); top.className="day-note-heading";
-  const location=document.createElement("strong"); location.textContent=(note.address.workplaceKey|| (currentLanguage==="cs"?"Souhrn":"Summary"))+" · "+(noteFieldLabels[note.address.fieldKey]||note.address.fieldKey);
+  const location=document.createElement("strong"); location.textContent=(note.address.workplaceKey||tr("Summary"))+" · "+tr(noteFieldLabels[note.address.fieldKey]||note.address.fieldKey);
   const meta=document.createElement("span"); meta.textContent=note.updatedBy+" · "+new Date(note.updatedAtUtc).toLocaleString();
   const body=document.createElement("p"); body.textContent=note.text;
   top.append(location,meta); item.append(top,body); list.append(item);
@@ -302,7 +302,7 @@ function openCellNote(address,note) {
 async function saveCellNote() {
  if(!activeNoteAddress)return;
  const key=noteAddressKey(activeNoteAddress), existing=cellNotes.get(key);
- noteSaveButton.disabled=true; noteError.textContent="Saving…";
+ noteSaveButton.disabled=true; noteError.textContent=tr("Saving…");
  try {
   const response=await fetch("/api/cell-notes",{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({address:activeNoteAddress,text:noteText.value,expectedRevision:existing?.revision??null})});
   const result=await response.json().catch(()=>({}));
@@ -322,7 +322,7 @@ async function deleteCellNote() {
  const key=noteAddressKey(activeNoteAddress), existing=cellNotes.get(key);
  if(!existing)return;
  if(!window.confirm("Opravdu chcete tuto poznámku smazat?"))return;
- noteDeleteButton.disabled=true; noteError.textContent="Deleting…";
+ noteDeleteButton.disabled=true; noteError.textContent=tr("Deleting…");
  try {
   const response=await fetch("/api/cell-notes",{method:"DELETE",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({address:activeNoteAddress,expectedRevision:existing.revision})});
   const result=await response.json().catch(()=>({}));
@@ -363,7 +363,7 @@ function dateKey(value) { return value ? String(value).slice(0, 10) : ""; }
 function dateLabel(value, options = { day: "2-digit", month: "2-digit" }) {
   if (!value) return "—";
   const date = new Date(value + (String(value).length === 10 ? "T12:00:00" : ""));
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString(undefined, options);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString(currentLanguage==="cs"?"cs-CZ":"en-GB", options);
 }
 function shiftMonth(delta) {
   if (!/^\d{4}-\d{2}$/.test(monthInput.value)) return;
@@ -710,9 +710,9 @@ function columnName(index) {
   return name;
 }
 function setHeading(heading, description) {
-  document.querySelector("#report-heading").textContent = heading;
-  document.querySelector("#page-title").textContent = heading;
-  caption.textContent = description;
+  document.querySelector("#report-heading").textContent = tr(heading);
+  document.querySelector("#page-title").textContent = tr(heading);
+  caption.textContent = tr(description);
 }
 function renderPlaceholder(message) {
   const tr = document.createElement("tr");
