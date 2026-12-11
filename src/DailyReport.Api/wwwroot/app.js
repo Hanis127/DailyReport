@@ -5,7 +5,6 @@ const translations = {
   "MES · read only": "MES · pouze pro čtení",
   "PRODUCTION REPORT": "VÝROBNÍ REPORT",
   "Daily production report": "Denní výrobní report",
-  "Excel-inspired layout · import your local .xlsm/.xlsx to inspect original sheets; MES remains read-only.": "Rozložení podobné Excelu · importujte místní .xlsm/.xlsx pro zobrazení původních listů; MES zůstává pouze pro čtení.",
   "Month": "Měsíc",
   "Load report": "Načíst report",
   "Monthly totals": "Měsíční součty",
@@ -16,7 +15,6 @@ const translations = {
   "Daily report": "Denní report",
   "Loading the current month…": "Načítání aktuálního měsíce…",
   "Excel file": "Soubor Excel",
-  "Import workbook": "Importovat sešit",
   "Export sheet CSV": "Exportovat list CSV",
   "Download Excel": "Stáhnout Excel",
   "Find workplace": "Najít pracoviště",
@@ -26,9 +24,7 @@ const translations = {
   "MES connected – manual entry in FieldClient": "MES zapojen – ruční zápis do FieldClient",
   "No shift scheduled in MES": "V MES není naplánována směna",
   "Line total / Workplace highlighted in orange": "Součet linek / Workplace oranžově",
-  "Import an Excel workbook or load MES data.": "Importujte sešit Excel nebo načtěte data MES.",
   "0 rows": "0 řádků",
-  "Imported workbook values are read-only in this preview. Uploads stay in app memory and are not committed to Git.": "Hodnoty importovaného sešitu jsou v tomto náhledu pouze pro čtení. Nahrané soubory zůstávají v paměti aplikace a neukládají se do Gitu.",
   "Data mapping note": "Poznámka k mapování dat",
   "The MES procedure provides actual production and KPI values. KPI targets are maintained in the visible nové_targety reference sheet. Target OK pcs. still requires its source value; production ACTIN remains read-only.": "Procedura MES poskytuje skutečné hodnoty výroby a KPI. Cíle KPI jsou vedeny v referenčním listu nové_targety. Cílový počet OK ks stále vyžaduje zdrojovou hodnotu; databáze ACTIN zůstává pouze pro čtení.",
   "Cell note": "Poznámka k buňce",
@@ -71,10 +67,7 @@ const translations = {
   "Daily production sheet": "Denní výrobní list",
   "Monthly production summary": "Měsíční přehled výroby",
   "Read-only rows returned by the approved MES procedure": "Řádky pouze pro čtení vrácené schválenou procedurou MES",
-  "No workbook has been imported. Import your original .xlsm report to inspect the Ruční_zadání sheet.": "Není importován žádný sešit. Importujte původní report .xlsm pro zobrazení listu Ruční_zadání.",
-  "Import the original Excel workbook to inspect this sheet": "Importujte původní sešit Excel pro zobrazení tohoto listu",
   "Target reference values · stored separately from MES production data": "Referenční cílové hodnoty · uložené odděleně od výrobních dat MES",
-  "Worksheet not found in imported workbook.": "List nebyl v importovaném sešitu nalezen.",
   "No cells match the search.": "Vyhledávání neodpovídá žádným buňkám.",
   "No rows match the selected sheet or filter.": "Vybranému listu nebo filtru neodpovídají žádné řádky.",
   "No MES records for this date.": "Pro toto datum nejsou v MES žádné záznamy.",
@@ -591,7 +584,7 @@ function renderRows() {
 function renderTargetRows(query) {
   setHeading("nové_targety", "Target reference values · stored separately from MES production data");
   const header = document.createElement("tr");
-  for (const [label,key] of targetColumns) { const th=document.createElement("th"); th.textContent=tr(label); if(key!=="workplace") th.className="numeric"; header.append(th); }
+  for (const [label,key] of targetColumns) { const th=document.createElement("th"); th.textContent=label; if(key!=="workplace") th.className="numeric"; header.append(th); }
   rowsHead.append(header);
   const filtered=targetRows.filter(row=>isVisibleWorkplace(row.workplace) && (!query || row.workplace.toLocaleLowerCase().includes(query)));
   for(const row of filtered){ const tr=document.createElement("tr"); for(const [,key] of targetColumns) tr.append(makeCell(key==="workplace"?row[key]:(row[key]==="x"?"x":formatPercent(row[key])),key==="workplace"?"workplace":"numeric")); rowsBody.append(tr); }
