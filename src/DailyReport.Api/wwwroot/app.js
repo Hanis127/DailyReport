@@ -379,9 +379,9 @@ function formatNumber(value, decimals = 0) {
   const number = numberValue(value);
   return number === null ? "—" : number.toLocaleString(undefined, { maximumFractionDigits: decimals });
 }
-function formatPercent(value) {
+function formatPercent(value, decimals = 2) {
   const number = numberValue(value);
-  return number === null ? "—" : `${(number * 100).toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
+  return number === null ? "—" : `${(number * 100).toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`;
 }
 function dateKey(value) { return value ? String(value).slice(0, 10) : ""; }
 function dateLabel(value, options = { day: "2-digit", month: "2-digit" }) {
@@ -546,8 +546,9 @@ function renderRows() {
     for (const [, key] of columns) {
       const value = row[key];
       const formatted = ["scrapPercent", "yield", "grossOee", "grossQ", "grossR", "grossA", "netA", "netOee"].includes(key)
-        ? formatPercent(value)
-        : ["target", "difference", "targetOee", "targetQ", "targetR", "targetA"].includes(key) ? (key === "target" ? formatNumber(value) : formatPercent(value))
+        ? formatPercent(value, key === "scrapPercent" ? 1 : 2)
+        : ["target", "difference", "targetOee", "targetQ", "targetR", "targetA"].includes(key)
+          ? (key === "target" ? formatNumber(value) : formatPercent(value, key === "difference" ? 1 : 2))
         : ["shifts", "output", "scrap", "badmark", "shiftsTarget", "shiftsCount", "totalOutput", "totalRejected", "totalBadmark"].includes(key)
           ? formatNumber(value, key.toLowerCase().includes("shift") ? 1 : 0)
           : key === "planDate" ? dateLabel(dateKey(value)) : value;
