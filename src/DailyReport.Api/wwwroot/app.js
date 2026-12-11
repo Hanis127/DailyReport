@@ -90,8 +90,8 @@ const translations = {
   "Součet": "Součet",
   "Ruční zápis dat": "Ruční zápis dat"
 };
-let currentLanguage = localStorage.getItem("dailyreport-language") === "cs" ? "cs" : "en";
-function tr(value) { return currentLanguage === "cs" ? (translations[value] ?? value) : value; }
+let currentLanguage = (()=>{try{return localStorage.getItem("dailyreport-language")==="cs"?"cs":"en";}catch{return "en";}})();
+function tr(value) { if(currentLanguage==="cs") return translations[value] ?? value; for(const [english,czech] of Object.entries(translations)) if(czech===value) return english; return value; }
 function applyStaticTranslations() {
   document.documentElement.lang = currentLanguage;
   document.querySelectorAll("[data-i18n]").forEach(el => { const key=el.dataset.i18n; if(el.dataset.i18nOriginal===undefined) el.dataset.i18nOriginal=el.textContent; el.textContent=tr(el.dataset.i18nOriginal); });
@@ -100,7 +100,7 @@ function applyStaticTranslations() {
   const picker=document.querySelector("#language-picker"); if(picker) picker.value=currentLanguage;
 }
 function setLanguage(language) {
-  currentLanguage=language==="cs"?"cs":"en"; localStorage.setItem("dailyreport-language",currentLanguage); applyStaticTranslations();
+  currentLanguage=language==="cs"?"cs":"en"; try{localStorage.setItem("dailyreport-language",currentLanguage);}catch{} applyStaticTranslations();
   renderSheetTabs(); renderRows(); updateSummary();
   if(selectedSheet?.startsWith("day:")) renderDayNotesSummary();
   if(statusBox.dataset.statusKey) statusBox.textContent=tr(statusBox.dataset.statusKey);
