@@ -12,7 +12,7 @@
   <header class="app-header">
     <div class="brand-mark" aria-hidden="true">DR</div>
     <div class="brand-copy"><h1>DailyReport</h1><p data-i18n>MES production report</p></div>
-    <div class="header-actions"><label class="language-label" for="language-picker" data-i18n="Language">Language</label><select id="language-picker" aria-label="Language"><option value="en">English</option><option value="cs">Čeština</option></select><span class="source-pill"><span class="status-dot"></span> MES · read only</span></div>
+    <div class="header-actions"><label class="language-label" for="language-picker" data-i18n="Language">Language</label><select id="language-picker" aria-label="Language"><option value="en">English</option><option value="cs">Čeština</option></select><span class="source-pill"><span class="status-dot"></span> <span data-i18n>MES · read only</span></span></div>
   </header>
 
   <main class="page">
@@ -58,10 +58,10 @@
 
       <div id="report-status" class="report-status" role="status" aria-live="polite">Loading current month…</div>
       <div id="report-legend" aria-label="Excel row and cell color legend" data-i18n-aria-label>
-        <span class="legend-item"><span class="legend-swatch legend-manual"></span data-i18n>MES not connected – manual entry in the table</span>
-        <span class="legend-item"><span class="legend-swatch legend-fieldclient"></span data-i18n>MES connected – manual entry in FieldClient</span>
-        <span class="legend-item"><span class="legend-swatch legend-no-mes"></span data-i18n>No shift scheduled in MES</span>
-        <span class="legend-item"><span class="legend-swatch legend-total"></span data-i18n>Line total / Workplace highlighted in orange</span>
+        <span class="legend-item"><span class="legend-swatch legend-manual"></span><span data-i18n>MES not connected – manual entry in the table</span>
+        <span class="legend-item"><span class="legend-swatch legend-fieldclient"></span><span data-i18n>MES connected – manual entry in FieldClient</span>
+        <span class="legend-item"><span class="legend-swatch legend-no-mes"></span><span data-i18n>No shift scheduled in MES</span>
+        <span class="legend-item"><span class="legend-swatch legend-total"></span><span data-i18n>Line total / Workplace highlighted in orange</span>
       </div>
       <div class="table-wrap">
         <table id="report-table">
