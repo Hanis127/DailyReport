@@ -28,6 +28,33 @@ public sealed class SqlManualEntryStore(IConfiguration configuration) : IManualE
             : null;
     }
 
+    public async Task<IReadOnlyList<ManualEntry>> ListMonthAsync(
+        int year,
+        int month,
+        CancellationToken cancellationToken = default)
+    {
+        if (year is < 2000 or > 2100 || month is < 1 or > 12)
+            throw new ArgumentOutOfRangeException(nameof(month), "Invalid report period.");
+
+        await using var connection = await OpenConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT ReportDate, Workplace, TargetOkPieces, ShiftCount, ProducedPieces,
+                   Rejects, Badmark, Revision, CreatedBy, CreatedUtc, UpdatedBy, UpdatedUtc
+            FROM dbo.ManualEntry
+            WHERE ReportDate >= @startDate AND ReportDate < @endDate
+            ORDER BY ReportDate, Workplace;
+            """;
+        command.Parameters.Add("@startDate", SqlDbType.Date).Value = new DateTime(year, month, 1);
+        command.Parameters.Add("@endDate", SqlDbType.Date).Value = new DateTime(year, month, 1).AddMonths(1);
+
+        var entries = new List<ManualEntry>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            entries.Add(ReadEntry(reader));
+        return entries;
+    }
+
     public async Task<ManualEntrySaveResult> SaveAsync(
         DateOnly reportDate,
         string workplace,
