@@ -470,7 +470,7 @@ function renderRows() {
         applyDailyConditionalFormatting(cell, key, row);
         if (key === "workplace" && row.part !== "Není naplánována směna v MES") cell.classList.add("cf-workplace-orange");
         if (key === "workplace" && row.manualEntry) {
-          const edit=document.createElement("button"); edit.type="button"; edit.className="manual-entry-edit"; edit.textContent="Upravit"; edit.title="Edit manual production data";
+          const edit=document.createElement("button"); edit.type="button"; edit.className="manual-entry-edit"; edit.textContent="Enter values"; edit.title="Edit manual production data";
           edit.addEventListener("click",event=>{event.stopPropagation();openManualEntry(selectedSheet.slice(4),manualEntries.get(manualEntryKey(selectedSheet.slice(4))));});
           cell.append(edit);
         }
