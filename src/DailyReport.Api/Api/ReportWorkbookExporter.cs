@@ -347,12 +347,13 @@ public static class ReportWorkbookExporter
         {
             if (!columns.TryGetValue(note.Address.FieldKey, out var column))
                 continue;
+            var lastDataRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
             var row = 2;
-            while (row <= sheet.LastRowUsed()?.RowNumber() &&
+            while (row <= lastDataRow &&
                    !string.Equals(sheet.Cell(row, 1).GetString(), note.Address.WorkplaceKey,
                        StringComparison.OrdinalIgnoreCase))
                 row++;
-            if (row <= sheet.LastRowUsed()?.RowNumber())
+            if (row <= lastDataRow)
                 AddCellComment(sheet.Cell(row, column), note);
         }
     }
@@ -361,11 +362,9 @@ public static class ReportWorkbookExporter
     {
         var comment = cell.CreateComment();
         comment.Author = note.UpdatedBy;
-        comment.AddText(note.Text);
-        comment.AddNewLine();
-        comment.AddText($"Created by: {note.CreatedBy} ({note.CreatedAtUtc:yyyy-MM-dd HH:mm} UTC)");
-        comment.AddNewLine();
-        comment.AddText($"Last updated by: {note.UpdatedBy} ({note.UpdatedAtUtc:yyyy-MM-dd HH:mm} UTC)");
+        comment.AddText(
+            $"{note.Text}\n\nCreated by: {note.CreatedBy} ({note.CreatedAtUtc:yyyy-MM-dd HH:mm} UTC)" +
+            $"\nLast updated by: {note.UpdatedBy} ({note.UpdatedAtUtc:yyyy-MM-dd HH:mm} UTC)");
     }
 
     private static void ApplyDailyRowFormatting(
