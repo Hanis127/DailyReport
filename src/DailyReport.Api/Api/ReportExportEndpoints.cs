@@ -11,6 +11,7 @@ public static class ReportExportEndpoints
             int month,
             IMesReportReader reportReader,
             IManualEntryStore manualEntryStore,
+            ICellNoteStore cellNoteStore,
             CancellationToken cancellationToken) =>
         {
             if (year is < 2000 or > 2100 || month is < 1 or > 12)
@@ -20,7 +21,8 @@ public static class ReportExportEndpoints
             // Manual inputs are read from the separate DailyReport application database.
             var mesRows = await reportReader.ReadMonthAsync(year, month, cancellationToken);
             var manualEntries = await manualEntryStore.ListMonthAsync(year, month, cancellationToken);
-            var bytes = ReportWorkbookExporter.Create(year, month, mesRows, manualEntries);
+            var cellNotes = await cellNoteStore.ListMonthAsync(year, month, cancellationToken);
+            var bytes = ReportWorkbookExporter.Create(year, month, mesRows, manualEntries, cellNotes);
             var fileName = $"DailyReport_{year}-{month:00}.xlsx";
             return Results.File(bytes,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -99,7 +99,8 @@ public static class ReportWorkbookExporter
         int year,
         int month,
         IReadOnlyList<MesDailyReportRow> mesRows,
-        IReadOnlyList<ManualEntry> manualEntries)
+        IReadOnlyList<ManualEntry> manualEntries,
+        IReadOnlyList<CellNote> cellNotes)
     {
         using var workbook = new XLWorkbook();
         var manualByDate = manualEntries
@@ -113,13 +114,15 @@ public static class ReportWorkbookExporter
             var date = new DateOnly(year, month, day);
             var sheet = workbook.Worksheets.Add(date.ToString("dd.MM.yyyy"));
             WriteDailySheet(sheet, date, mesRows, manualByDate.GetValueOrDefault(date));
+            AddDailyCellNotes(sheet, date, cellNotes);
         }
 
-        WriteMonthlySheet(workbook.Worksheets.Add("Měsíční"), mesRows, manualEntries);
+        var monthlySheet = workbook.Worksheets.Add("Měsíční");
+        WriteMonthlySheet(monthlySheet, mesRows, manualEntries);
+        AddMonthlyCellNotes(monthlySheet, cellNotes);
         WriteManualSheet(workbook.Worksheets.Add("Ruční_zadání"), manualEntries);
         WriteDataSheet(workbook.Worksheets.Add("Data"), mesRows);
         WriteTargetsSheet(workbook.Worksheets.Add("nové_targety"));
-        WriteLegendSheet(workbook.Worksheets.Add("Legenda"));
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
@@ -129,6 +132,9 @@ public static class ReportWorkbookExporter
     private static void WriteDailySheet(IXLWorksheet sheet, DateOnly date,
         IReadOnlyList<MesDailyReportRow> mesRows, ManualEntry? manual)
     {
+        if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+            sheet.TabColor = XLColor.FromHtml("#2874bd");
+
         WriteHeader(sheet, DailyHeaders);
         var dayRows = mesRows.Where(row => row.PlanDate == date)
             .GroupBy(row => row.UnitName, StringComparer.OrdinalIgnoreCase)
@@ -165,18 +171,15 @@ public static class ReportWorkbookExporter
             targetTotal += target ?? 0m;
             outputTotal += output ?? 0m;
             WriteValues(sheet, rowIndex, values);
-            if (workplace == "100% Check")
-                sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE4EC");
-            else if (mes is null)
-                sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#E7E6E6");
-            else if (workplace == "BG Press 1")
-                sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#DDEBF7");
+            ApplyDailyRowFormatting(sheet, rowIndex, workplace, mes, manual, target, output, scrap, targets);
             rowIndex++;
         }
 
         WriteValues(sheet, rowIndex, ["Total", targetTotal, null, null, outputTotal]);
         sheet.Row(rowIndex).Style.Font.Bold = true;
-        sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#F4B183");
+        sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#e9eef5");
+        sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+        sheet.Row(rowIndex).Style.Border.TopBorder = XLBorderStyleValues.Medium;
         rowIndex++;
 
         FormatBody(sheet, rowIndex - 1, DailyHeaders.Length);
@@ -186,6 +189,7 @@ public static class ReportWorkbookExporter
         sheet.Column(6).Style.NumberFormat.Format = "0.0%";
         sheet.Column(1).Width = 28;
         sheet.Column(4).Width = 28;
+        WriteLegend(sheet, rowIndex + 1, DailyHeaders.Length);
         sheet.SheetView.FreezeRows(1);
     }
 
@@ -200,11 +204,17 @@ public static class ReportWorkbookExporter
         {
             var output = group.Sum(row => row.TotalOutput ?? 0m);
             var scrap = group.Sum(row => row.TotalRejected ?? 0m);
-            WriteValues(sheet, rowIndex++, [
+            var currentRow = rowIndex++;
+            WriteValues(sheet, currentRow, [
                 group.Key, null, group.Sum(row => row.ShiftsCount ?? 0m), output,
                 null, scrap, output + scrap > 0 ? scrap / (output + scrap) : null,
                 group.Sum(row => row.TotalBadmark ?? 0m), null
             ]);
+            if (group.Key.Equals("BG Press 1", StringComparison.OrdinalIgnoreCase))
+            {
+                sheet.Row(currentRow).Style.Fill.BackgroundColor = XLColor.FromHtml("#c6e4f5");
+                sheet.Cell(currentRow, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+            }
         }
 
         var manual = manualEntries.Where(entry => entry.Workplace == "100% Check").ToArray();
@@ -218,11 +228,14 @@ public static class ReportWorkbookExporter
                 output + scrap > 0 ? scrap / (output + scrap) : null,
                 manual.Sum(entry => entry.Badmark ?? 0m), null
             ]);
+            sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
+            sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
             rowIndex++;
         }
         FormatBody(sheet, rowIndex - 1, MonthlyHeaders.Length);
         sheet.Column(7).Style.NumberFormat.Format = "0.0%";
         sheet.Column(1).Width = 28;
+        WriteLegend(sheet, rowIndex + 1, MonthlyHeaders.Length);
         sheet.SheetView.FreezeRows(1);
     }
 
@@ -239,12 +252,18 @@ public static class ReportWorkbookExporter
                 entry.Badmark, entry.CreatedBy, entry.CreatedAtUtc.UtcDateTime,
                 entry.UpdatedBy, entry.UpdatedAtUtc.UtcDateTime, entry.Revision
             ]);
+            if (entry.Workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase))
+            {
+                sheet.Row(row - 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
+                sheet.Cell(row - 1, 2).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+            }
         }
         FormatBody(sheet, row - 1, headers.Length);
         sheet.Column(1).Style.NumberFormat.Format = "dd.mm.yyyy";
         sheet.Column(9).Style.NumberFormat.Format = "dd.mm.yyyy hh:mm";
         sheet.Column(11).Style.NumberFormat.Format = "dd.mm.yyyy hh:mm";
         sheet.Columns().AdjustToContents();
+        WriteLegend(sheet, row + 1, headers.Length);
         sheet.SheetView.FreezeRows(1);
     }
 
@@ -266,6 +285,7 @@ public static class ReportWorkbookExporter
             sheet.Column(column).Style.NumberFormat.Format = "0.0%";
         sheet.Column(2).Width = 28;
         sheet.Column(5).Width = 28;
+        WriteLegend(sheet, row + 1, DataHeaders.Length);
         sheet.SheetView.FreezeRows(1);
     }
 
@@ -285,30 +305,156 @@ public static class ReportWorkbookExporter
         sheet.Columns().AdjustToContents();
         sheet.Column(1).Width = 30;
         sheet.Range(2, 2, row - 1, headers.Length).Style.NumberFormat.Format = "0.0%";
+        WriteLegend(sheet, row + 1, headers.Length);
         sheet.SheetView.FreezeRows(1);
     }
 
-    private static void WriteLegendSheet(IXLWorksheet sheet)
+    private static void AddDailyCellNotes(IXLWorksheet sheet, DateOnly date, IReadOnlyList<CellNote> notes)
     {
-        WriteHeader(sheet, ["Legend", "Meaning"]);
+        var columns = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["targetOutput"] = 2, ["shifts"] = 3, ["partmasters"] = 4,
+            ["mesOutput"] = 5, ["difference"] = 6, ["scrap"] = 7,
+            ["scrapPercent"] = 8, ["badmark"] = 9, ["grossOee"] = 11,
+            ["grossQ"] = 13, ["grossR"] = 15, ["grossA"] = 17
+        };
+
+        foreach (var note in notes.Where(item => item.Address.ReportDate == date &&
+                     !string.IsNullOrWhiteSpace(item.Address.WorkplaceKey)))
+        {
+            if (!columns.TryGetValue(note.Address.FieldKey, out var column))
+                continue;
+            var workplaceIndex = Array.FindIndex(Workplaces, name =>
+                name.Equals(note.Address.WorkplaceKey, StringComparison.OrdinalIgnoreCase));
+            if (workplaceIndex < 0)
+                continue;
+
+            AddCellComment(sheet.Cell(workplaceIndex + 2, column), note);
+        }
+    }
+
+    private static void AddMonthlyCellNotes(IXLWorksheet sheet, IReadOnlyList<CellNote> notes)
+    {
+        var columns = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["targetOutput"] = 2, ["shifts"] = 3, ["mesOutput"] = 4,
+            ["difference"] = 5, ["scrap"] = 6, ["scrapPercent"] = 7,
+            ["badmark"] = 8, ["yield"] = 9
+        };
+
+        foreach (var note in notes.Where(item => item.Address.ReportDate is null &&
+                     !string.IsNullOrWhiteSpace(item.Address.WorkplaceKey)))
+        {
+            if (!columns.TryGetValue(note.Address.FieldKey, out var column))
+                continue;
+            var lastDataRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
+            var row = 2;
+            while (row <= lastDataRow &&
+                   !string.Equals(sheet.Cell(row, 1).GetString(), note.Address.WorkplaceKey,
+                       StringComparison.OrdinalIgnoreCase))
+                row++;
+            if (row <= lastDataRow)
+                AddCellComment(sheet.Cell(row, column), note);
+        }
+    }
+
+    private static void AddCellComment(IXLCell cell, CellNote note)
+    {
+        var comment = cell.CreateComment();
+        comment.Author = note.UpdatedBy;
+        comment.AddText(
+            $"{note.Text}\n\nCreated by: {note.CreatedBy} ({note.CreatedAtUtc:yyyy-MM-dd HH:mm} UTC)" +
+            $"\nLast updated by: {note.UpdatedBy} ({note.UpdatedAtUtc:yyyy-MM-dd HH:mm} UTC)");
+    }
+
+    private static void ApplyDailyRowFormatting(
+        IXLWorksheet sheet, int rowIndex, string workplace, MesDailyReportRow? mes,
+        ManualEntry? manual, decimal? target, decimal? output, decimal? scrap, KpiTarget? targets)
+    {
+        var row = sheet.Row(rowIndex);
+        var isManual = workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase);
+        var noMesShift = mes is null && !isManual;
+
+        if (isManual)
+            row.Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
+        else if (noMesShift)
+            row.Style.Fill.BackgroundColor = XLColor.FromHtml("#d9d9d9");
+        else if (workplace.Equals("BG Press 1", StringComparison.OrdinalIgnoreCase))
+            row.Style.Fill.BackgroundColor = XLColor.FromHtml("#c6e4f5");
+
+        if (noMesShift)
+            return;
+
+        sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+
+        var difference = target is > 0 && output.HasValue ? output.Value / target.Value : (decimal?)null;
+        ApplyThresholdFill(sheet.Cell(rowIndex, 6), difference,
+            value => value < 0.8m ? "#f4cccc" : value < 1m ? "#00b0f0" : "#92d050");
+
+        var scrapPercent = output.HasValue || scrap.HasValue
+            ? (output.GetValueOrDefault() + scrap.GetValueOrDefault()) > 0
+                ? scrap.GetValueOrDefault() / (output.GetValueOrDefault() + scrap.GetValueOrDefault())
+                : 0m
+            : (decimal?)null;
+        ApplyThresholdFill(sheet.Cell(rowIndex, 8), scrapPercent,
+            value => value > 0.025m ? "#f4cccc" : value <= 0.015m ? "#92d050" : "#00b0f0");
+
+        if (!isManual && mes is not null)
+        {
+            var grossOee = mes.GrossOee;
+            if (grossOee.HasValue && targets?.TargetOee is > 0)
+                sheet.Cell(rowIndex, 11).Style.Fill.BackgroundColor = XLColor.FromHtml(
+                    grossOee.Value > targets.TargetOee.Value ? "#92d050" :
+                    grossOee.Value < targets.TargetOee.Value * 0.9m ? "#f4cccc" : "#00b0f0");
+
+            if (mes.Q is > 1m)
+                sheet.Cell(rowIndex, 13).Style.Fill.BackgroundColor = XLColor.FromHtml("#ffc000");
+            if (mes.R is > 1m)
+                sheet.Cell(rowIndex, 15).Style.Fill.BackgroundColor = XLColor.FromHtml("#ffc000");
+        }
+    }
+
+    private static void ApplyThresholdFill(IXLCell cell, decimal? value, Func<decimal, string> colorSelector)
+    {
+        if (value.HasValue)
+            cell.Style.Fill.BackgroundColor = XLColor.FromHtml(colorSelector(value.Value));
+    }
+
+    private static void WriteLegend(IXLWorksheet sheet, int startRow, int columns)
+    {
+        var lastColumn = Math.Max(columns, 2);
+        var heading = sheet.Range(startRow, 1, startRow, lastColumn);
+        heading.Merge();
+        heading.FirstCell().Value = "Legend";
+        heading.Style.Font.Bold = true;
+        heading.Style.Font.FontColor = XLColor.White;
+        heading.Style.Fill.BackgroundColor = XLColor.FromHtml("#1F4E78");
+        heading.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        sheet.Row(startRow).Height = 22;
+
         var items = new (string Label, string Meaning, string Color)[]
         {
-            ("MES not connected – manual entry in the table", "Manual values are entered directly in DailyReport.", "#FCE4EC"),
-            ("MES connected – manual entry in FieldClient", "Production values are entered in FieldClient.", "#DDEBF7"),
-            ("No shift scheduled in MES", "No shift is planned for this workplace on this date.", "#E7E6E6"),
-            ("Line total / Workplace highlighted in orange", "Summary or workplace-total row.", "#FCE4D6")
+            ("MES not connected – manual entry in the table", "Manual values are entered directly in DailyReport.", "#ead7ef"),
+            ("MES connected – manual entry in FieldClient", "Production values are entered in FieldClient.", "#c6e4f5"),
+            ("No shift scheduled in MES", "No shift is planned for this workplace on this date.", "#d9d9d9"),
+            ("Line total / Workplace highlighted in orange", "Daily total row and highlighted Workplace cells.", "#fce4d6")
         };
-        var row = 2;
+
+        var row = startRow + 1;
         foreach (var item in items)
         {
-            WriteValues(sheet, row, [item.Label, item.Meaning]);
-            sheet.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml(item.Color);
+            sheet.Cell(row, 1).Value = item.Label;
+            var meaning = sheet.Range(row, 2, row, lastColumn);
+            meaning.Merge();
+            meaning.FirstCell().Value = item.Meaning;
+            var range = sheet.Range(row, 1, row, lastColumn);
+            range.Style.Fill.BackgroundColor = XLColor.FromHtml(item.Color);
+            range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            range.Style.Alignment.WrapText = true;
+            range.Style.Border.BottomBorder = XLBorderStyleValues.Hair;
+            sheet.Row(row).Height = 22;
             row++;
         }
-        FormatBody(sheet, row - 1, 2);
-        sheet.Column(1).Width = 58;
-        sheet.Column(2).Width = 72;
-        sheet.SheetView.FreezeRows(1);
     }
 
     private static void WriteHeader(IXLWorksheet sheet, IReadOnlyList<string> headers)
