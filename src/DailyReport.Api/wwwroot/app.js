@@ -472,7 +472,7 @@ function updateSummary() {
   const manualScrap = manual.reduce((total, entry) => total + (numberValue(entry.rejects) ?? 0), 0);
   const manualBadmark = manual.reduce((total, entry) => total + (numberValue(entry.badmark) ?? 0), 0);
   document.querySelector("#row-count").textContent = (reportRows.length + manual.length).toLocaleString();
-  document.querySelector("#total-output").textContent = formatNumber(sum(reportRows, "totalOutput") - sum(reportRows, "totalRejected") + manualOutput);
+  document.querySelector("#total-output").textContent = formatNumber(sum(reportRows, "totalOutput") + manualOutput);
   document.querySelector("#total-rejected").textContent = formatNumber(sum(reportRows, "totalRejected") + manualScrap);
   document.querySelector("#total-badmark").textContent = formatNumber(sum(reportRows, "totalBadmark") + manualBadmark);
 }
