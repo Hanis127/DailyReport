@@ -189,6 +189,7 @@ public static class ReportWorkbookExporter
         rowIndex++;
 
         FormatBody(sheet, rowIndex - 1, DailyHeaders.Length);
+        ApplyDailyTableBorders(sheet, rowIndex - 1);
         // Difference OK and Scrap % intentionally keep one decimal place.
         sheet.Column(6).Style.NumberFormat.Format = "0.0%";
         sheet.Column(8).Style.NumberFormat.Format = "0.0%";
@@ -498,6 +499,20 @@ public static class ReportWorkbookExporter
                 default: cell.Value = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? ""; break;
             }
         }
+    }
+
+    private static void ApplyDailyTableBorders(IXLWorksheet sheet, int lastRow)
+    {
+        if (lastRow < 1) return;
+
+        var table = sheet.Range(1, 1, lastRow, DailyHeaders.Length);
+        table.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+        table.Style.Border.InsideBorderColor = XLColor.FromHtml("#D9D9D9");
+
+        // A strong right edge visually separates Workplace from the numeric columns.
+        var workplaceColumn = sheet.Range(1, 1, lastRow, 1);
+        workplaceColumn.Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        workplaceColumn.Style.Border.RightBorderColor = XLColor.Black;
     }
 
     private static void ApplyDailyColumnWidths(IXLWorksheet sheet)
