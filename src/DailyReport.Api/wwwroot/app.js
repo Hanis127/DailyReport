@@ -206,7 +206,7 @@ const dataColumns = [
   ["Net A", "netA"], ["R", "r"], ["Q", "q"], ["Gross OEE", "grossOee"], ["Net OEE", "netOee"]
 ];
 
-const MIN_REPORT_MONTH = "2015-05";
+const MIN_REPORT_MONTH = "2015-01";
 monthInput.min = MIN_REPORT_MONTH;
 const now = new Date();
 monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -406,7 +406,7 @@ function shiftMonth(delta) {
 async function loadReport() {
   const selected = monthInput.value;
   if (!/^\d{4}-\d{2}$/.test(selected)) { setStatus("Select a valid report month.", true); return; }
-  if (selected < MIN_REPORT_MONTH) { monthInput.value = MIN_REPORT_MONTH; setStatus("Reports are available from May 2015.", true); return; }
+  if (selected < MIN_REPORT_MONTH) { monthInput.value = MIN_REPORT_MONTH; setStatus("Reports are available from January 2015.", true); return; }
   [workbookYear, workbookMonth] = selected.split("-").map(Number);
   loadButton.disabled = true;
   refreshButton.disabled = true;
