@@ -9,7 +9,7 @@ The generated workbook contains:
 - `Data` with the raw rows returned by the approved MES report procedure.
 - `nové_targety` with the full KPI target reference table used by the report.
 
-Every worksheet includes the color legend below its data instead of placing it on a separate final sheet. Daily sheets use the same row colors and cell-level KPI thresholds as the web report. Saturday and Sunday worksheets have blue Excel sheet tabs. The workbook also uses formatted headers, filters, frozen header rows, and number/date formats.
+Every worksheet includes the color legend below its data instead of placing it on a separate final sheet. Daily sheets use the same row colors and cell-level KPI thresholds as the web report. Saturday and Sunday worksheets have blue Excel sheet tabs. Saved cell notes are exported as native Excel cell comments on the matching daily or monthly cells, including note text, creator, and last editor/timestamp. The workbook also uses formatted headers, filters, frozen header rows, and number/date formats.
 
 ## Data boundaries
 
