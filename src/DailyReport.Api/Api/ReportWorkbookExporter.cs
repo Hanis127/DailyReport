@@ -494,7 +494,7 @@ public static class ReportWorkbookExporter
 
         var explanation = sheet.Range(thresholdStart + 3, 6, thresholdStart + 3, lastColumn);
         explanation.Merge();
-        explanation.FirstCell().Value = "Indicates the level of achievement against the Gross OEE target.";
+        explanation.FirstCell().Value = "Udává míru naplnění target gross OEE.";
         explanation.Style.Alignment.WrapText = true;
         sheet.Row(thresholdStart + 3).Height = 30;
         sheet.Range(thresholdStart, 1, thresholdStart + 3, lastColumn)
