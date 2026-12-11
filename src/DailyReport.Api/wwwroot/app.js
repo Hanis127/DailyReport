@@ -102,7 +102,20 @@ const translations = {
   "Manual data entry": "Ruční zápis dat"
 };
 let currentLanguage = (()=>{try{return localStorage.getItem("dailyreport-language")==="cs"?"cs":"en";}catch{return "en";}})();
-function tr(value) { if(currentLanguage==="cs") return translations[value] ?? value; for(const [english,czech] of Object.entries(translations)) if(czech===value) return english; return value; }
+function tr(value) {
+  const text=String(value);
+  if(currentLanguage==="cs") {
+    if(translations[text]) return translations[text];
+    let match;
+    if((match=/^Loaded ([\\d,]+) MES records\\. Production source is read-only\\.$/.exec(text))) return `Načteno ${match[1]} záznamů MES. Zdroj výroby je pouze pro čtení.`;
+    if((match=/^Manual entry for 100% Check on (.+) saved in the DailyReport database\\.$/.exec(text))) return `Ruční zadání pro 100% Check dne ${match[1]} bylo uloženo do databáze DailyReport.`;
+    if((match=/^Showing first ([\\d,]+) matching rows of ([\\d,]+)\\. Use search to narrow the sheet\\.$/.exec(text))) return `Zobrazeno prvních ${match[1]} z ${match[2]} odpovídajících řádků. Pro zúžení výsledků použijte vyhledávání.`;
+    if((match=/^Exported visible rows from (.+) to CSV\\.$/.exec(text))) return `Viditelné řádky z ${match[1]} byly exportovány do CSV.`;
+    return text;
+  }
+  for(const [english,czech] of Object.entries(translations)) if(czech===text) return english;
+  return text;
+}
 function applyStaticTranslations() {
   document.documentElement.lang = currentLanguage;
   document.querySelectorAll("[data-i18n]").forEach(el => { const key=el.dataset.i18n; if(el.dataset.i18nOriginal===undefined) el.dataset.i18nOriginal=el.textContent; el.textContent=tr(el.dataset.i18nOriginal); });
@@ -537,7 +550,7 @@ function renderRows() {
   }
   if (selectedSheet === "manual") {
     renderPlaceholder("No workbook has been imported. Import your original .xlsm report to inspect the Ruční_zadání sheet.");
-    visibleCount.textContent = "Manual entry sheet";
+    visibleCount.textContent = tr("Manual entry");
     setHeading("Ruční zadání", "Import the original Excel workbook to inspect this sheet");
     return;
   }
@@ -618,7 +631,7 @@ function renderRows() {
     }
     rowsBody.append(totalRow);
   }
-  visibleCount.textContent = `${displayRows.length.toLocaleString()} rows`;
+  visibleCount.textContent = currentLanguage==="cs" ? `${displayRows.length.toLocaleString()} řádků` : `${displayRows.length.toLocaleString()} rows`;
   renderDayNotesSummary();
 }
 function renderTargetRows(query) {
@@ -628,7 +641,7 @@ function renderTargetRows(query) {
   rowsHead.append(header);
   const filtered=targetRows.filter(row=>isVisibleWorkplace(row.workplace) && (!query || row.workplace.toLocaleLowerCase().includes(query)));
   for(const row of filtered){ const tr=document.createElement("tr"); for(const [,key] of targetColumns) tr.append(makeCell(key==="workplace"?row[key]:(row[key]==="x"?"x":formatPercent(row[key])),key==="workplace"?"workplace":"numeric")); rowsBody.append(tr); }
-  visibleCount.textContent=`${filtered.length} target lines`;
+  visibleCount.textContent=currentLanguage==="cs"?`${filtered.length} cílových linek`:`${filtered.length} target lines`;
 }
 function excelPercentText(value) {
   if (value === null || value === undefined || value === "") return "";
