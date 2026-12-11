@@ -323,3 +323,21 @@ td.cell-note-enabled:hover .cell-note-marker, td.cell-note-enabled:focus-within 
 #report-table tbody tr.monthly-total-row td { border-bottom: 2px solid #8799b1; }
 #report-table tbody tr.monthly-total-row td:first-child { background: #fce4d6 !important; }
 #report-table tbody tr.monthly-total-row td.cf-green { background: #92d050 !important; }
+
+
+/* Monthly web table: strong outer frame and a fully framed Total row. */
+#report-table.monthly-table {
+  border: 2px solid #222;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#report-table.monthly-table tbody tr.monthly-total-row td {
+  border-top: 2px solid #222 !important;
+  border-bottom: 2px solid #222 !important;
+}
+#report-table.monthly-table tbody tr.monthly-total-row td:first-child {
+  border-left: 2px solid #222 !important;
+}
+#report-table.monthly-table tbody tr.monthly-total-row td:last-child {
+  border-right: 2px solid #222 !important;
+}
