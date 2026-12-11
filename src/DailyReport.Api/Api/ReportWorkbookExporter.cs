@@ -483,7 +483,8 @@ public static class ReportWorkbookExporter
             range.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
             range.Style.Border.BottomBorderColor = XLColor.FromHtml("#D9D9D9");
             range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            sheet.Row(row).Height = 28;
+            sheet.Cell(row, 1).Style.Alignment.WrapText = true;
+            sheet.Row(row).Height = 40;
         }
 
         WriteSectionTitle(startRow, "LEGEND");
@@ -544,8 +545,6 @@ public static class ReportWorkbookExporter
         explanation.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         sheet.Row(row).Height = 28;
 
-        sheet.Column(1).Width = Math.Max(sheet.Column(1).Width, 28);
-        sheet.Column(2).Width = Math.Max(sheet.Column(2).Width, 13);
     }
 
     private static void WriteHeader(IXLWorksheet sheet, IReadOnlyList<string> headers, int row = 1)
