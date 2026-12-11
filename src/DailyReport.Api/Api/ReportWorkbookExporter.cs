@@ -106,7 +106,6 @@ public static class ReportWorkbookExporter
             .Where(entry => entry.Workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(entry => entry.ReportDate);
 
-        var monthStart = new DateOnly(year, month, 1);
         var daysInMonth = DateTime.DaysInMonth(year, month);
 
         for (var day = 1; day <= daysInMonth; day++)
@@ -116,10 +115,11 @@ public static class ReportWorkbookExporter
             WriteDailySheet(sheet, date, mesRows, manualByDate.GetValueOrDefault(date));
         }
 
-        WriteMonthlySheet(workbook.Worksheets.Add("Měsíční"), monthStart, mesRows, manualEntries);
+        WriteMonthlySheet(workbook.Worksheets.Add("Měsíční"), mesRows, manualEntries);
         WriteManualSheet(workbook.Worksheets.Add("Ruční_zadání"), manualEntries);
         WriteDataSheet(workbook.Worksheets.Add("Data"), mesRows);
         WriteTargetsSheet(workbook.Worksheets.Add("nové_targety"));
+        WriteLegendSheet(workbook.Worksheets.Add("Legenda"));
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
@@ -180,7 +180,7 @@ public static class ReportWorkbookExporter
         sheet.SheetView.FreezeRows(1);
     }
 
-    private static void WriteMonthlySheet(IXLWorksheet sheet, DateOnly monthStart,
+    private static void WriteMonthlySheet(IXLWorksheet sheet,
         IReadOnlyList<MesDailyReportRow> mesRows, IReadOnlyList<ManualEntry> manualEntries)
     {
         WriteHeader(sheet, MonthlyHeaders);
@@ -272,6 +272,29 @@ public static class ReportWorkbookExporter
         sheet.Columns().AdjustToContents();
         sheet.Column(1).Width = 30;
         sheet.Range(2, 2, row - 1, headers.Length).Style.NumberFormat.Format = "0.0%";
+        sheet.SheetView.FreezeRows(1);
+    }
+
+    private static void WriteLegendSheet(IXLWorksheet sheet)
+    {
+        WriteHeader(sheet, ["Legend", "Meaning"]);
+        var items = new (string Label, string Meaning, string Color)[]
+        {
+            ("MES not connected – manual entry in the table", "Manual values are entered directly in DailyReport.", "#FCE4EC"),
+            ("MES connected – manual entry in FieldClient", "Production values are entered in FieldClient.", "#DDEBF7"),
+            ("No shift scheduled in MES", "No shift is planned for this workplace on this date.", "#E7E6E6"),
+            ("Line total / Workplace highlighted in orange", "Summary or workplace-total row.", "#FCE4D6")
+        };
+        var row = 2;
+        foreach (var item in items)
+        {
+            WriteValues(sheet, row, [item.Label, item.Meaning]);
+            sheet.Row(row).Style.Fill.BackgroundColor = XLColor.FromHtml(item.Color);
+            row++;
+        }
+        FormatBody(sheet, row - 1, 2);
+        sheet.Column(1).Width = 58;
+        sheet.Column(2).Width = 72;
         sheet.SheetView.FreezeRows(1);
     }
 
