@@ -104,7 +104,7 @@ const translations = {
   "Workbook sheets": "Listy sešitu",
   "Internal application prototype": "Interní prototyp aplikace"
 };
-let currentLanguage = (()=>{try{return localStorage.getItem("dailyreport-language")==="cs"?"cs":"en";}catch{return "en";}})();
+let currentLanguage = (()=>{try{return localStorage.getItem("dailyreport-language")==="en"?"en":"cs";}catch{return "cs";}})();
 function tr(value) {
   const text=String(value);
   if(currentLanguage==="cs") {
@@ -535,7 +535,7 @@ function updateSummary() {
 }
 function makeCell(value, className = "") {
   const td = document.createElement("td");
-  td.textContent = value === null || value === undefined || value === "" ? "" : tr(String(value));
+  td.textContent = value === null || value === undefined || value === "" ? "" : (className.split(" ").includes("workplace") ? String(value) : tr(String(value)));
   if (className) td.className = className;
   return td;
 }
@@ -581,7 +581,7 @@ function renderRows() {
 
   const header = document.createElement("tr");
   for (const [label, key] of columns) {
-    const th = document.createElement("th"); th.textContent = tr(label);
+    const th = document.createElement("th"); th.textContent = label;
     if (key !== "workplace" && key !== "unitName" && key !== "planDate") th.className = "numeric";
     header.append(th);
   }
