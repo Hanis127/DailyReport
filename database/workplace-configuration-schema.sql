@@ -40,7 +40,9 @@ BEGIN
         WorkplaceDivisionHistoryId bigint IDENTITY(1,1) NOT NULL
             CONSTRAINT PK_WorkplaceDivisionHistory PRIMARY KEY,
         WorkplaceId int NOT NULL,
-        DivisionName nvarchar(50) NOT NULL,
+        DivisionName nvarchar(50) NULL,
+        DivisionOrder int NOT NULL,
+        WorkplaceOrder int NOT NULL,
         ValidFrom date NOT NULL,
         ValidTo date NULL,
         CreatedUtc datetime2(3) NOT NULL
@@ -49,13 +51,15 @@ BEGIN
             FOREIGN KEY (WorkplaceId) REFERENCES dbo.WorkplaceConfig(WorkplaceId),
         CONSTRAINT CK_WorkplaceDivisionHistory_ValidityRange
             CHECK (ValidTo IS NULL OR ValidTo >= ValidFrom),
+        CONSTRAINT CK_WorkplaceDivisionHistory_DisplayOrder
+            CHECK (DivisionOrder > 0 AND WorkplaceOrder > 0),
         CONSTRAINT UQ_WorkplaceDivisionHistory_Workplace_ValidFrom
             UNIQUE (WorkplaceId, ValidFrom)
     );
 
     CREATE INDEX IX_WorkplaceDivisionHistory_Validity
         ON dbo.WorkplaceDivisionHistory (WorkplaceId, ValidFrom, ValidTo)
-        INCLUDE (DivisionName);
+        INCLUDE (DivisionName, DivisionOrder, WorkplaceOrder);
 END;
 GO
 
