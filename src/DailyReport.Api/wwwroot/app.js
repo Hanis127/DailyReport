@@ -21,6 +21,15 @@ let selectedSheet = null;
 let workbookYear = null;
 
 let cellNotes = new Map();
+const manualEntries = new Map();
+let activeManualDate = null;
+let activeManualEntry = null;
+const manualDialog = document.querySelector("#manual-entry-dialog");
+const manualMeta = document.querySelector("#manual-entry-meta");
+const manualError = document.querySelector("#manual-entry-error");
+const manualSaveButton = document.querySelector("#manual-entry-save");
+const manualCancelButton = document.querySelector("#manual-entry-cancel");
+const manualInputs = Object.fromEntries(["targetOkPieces","shiftCount","producedPieces","rejects","badmark"].map(key => [key, document.querySelector(`#manual-${key}`)]));
 let activeNoteAddress = null;
 const noteDialog = document.querySelector("#cell-note-dialog");
 const noteText = document.querySelector("#cell-note-text");
@@ -86,6 +95,50 @@ importButton.disabled = true;
 exportSheetButton.addEventListener("click", exportCurrentSheetCsv);
 exportSourceButton.addEventListener("click", () => { window.location.href = "/api/workbooks/export-source"; });
 
+
+function manualEntryKey(date, workplace="100% Check") { return `${date}|${workplace}`; }
+async function loadManualEntryForDate(date) {
+  const key=manualEntryKey(date);
+  try {
+    const response=await fetch(`/api/manual-entries/${encodeURIComponent(date)}/${encodeURIComponent("100% Check")}`,{headers:{Accept:"application/json"}});
+    if(response.status===404) manualEntries.delete(key);
+    else if(!response.ok) throw new Error(`Manual entry load failed (${response.status}).`);
+    else manualEntries.set(key,await response.json());
+  } catch(error) { setStatus(error.message||"Could not load manual entry.",true); }
+  if(selectedSheet===`day:${date}`) renderRows();
+}
+function openManualEntry(date, entry) {
+  activeManualDate=date; activeManualEntry=entry??null;
+  for(const [key,input] of Object.entries(manualInputs)) input.value=entry?.[key]??"";
+  manualMeta.textContent=entry?`Last updated by ${entry.updatedBy} · ${new Date(entry.updatedAtUtc).toLocaleString()} · revision ${entry.revision}`:"New manual entry · your Windows account will be recorded automatically.";
+  manualError.textContent=""; manualSaveButton.disabled=false; manualDialog.showModal();
+}
+async function saveManualEntry() {
+  if(!activeManualDate)return;
+  const values={};
+  for(const [key,input] of Object.entries(manualInputs)) {
+    const raw=input.value.trim();
+    if(raw===""){values[key]=null;continue;}
+    const value=Number(raw);
+    if(!Number.isFinite(value)||value<0){manualError.textContent="Enter non-negative numeric values in all fields.";return;}
+    values[key]=value;
+  }
+  if(values.shiftCount!==null&&values.shiftCount>31){manualError.textContent="Shift count cannot exceed 31.";return;}
+  manualSaveButton.disabled=true; manualError.textContent="Saving to the DailyReport application database…";
+  try {
+    const date=activeManualDate, key=manualEntryKey(date);
+    const response=await fetch(`/api/manual-entries/${encodeURIComponent(date)}/${encodeURIComponent("100% Check")}`,{method:"PUT",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({...values,expectedRevision:activeManualEntry?.revision??null})});
+    const result=await response.json().catch(()=>({}));
+    if(response.status===409&&result.current){activeManualEntry=result.current;manualEntries.set(key,result.current);for(const [field,input] of Object.entries(manualInputs))input.value=result.current[field]??"";manualMeta.textContent=`Changed by ${result.current.updatedBy} · revision ${result.current.revision}`;manualError.textContent="Another user saved this entry first. The latest values are now loaded; review them and save again if needed.";return;}
+    if(!response.ok)throw new Error(result.error||result.detail||`Save failed (${response.status}).`);
+    manualEntries.set(key,result); activeManualEntry=result; manualDialog.close();
+    if(selectedSheet===`day:${date}`)renderRows();
+    setStatus(`Manual entry for 100% Check on ${date} saved in the DailyReport database.`);
+  } catch(error){manualError.textContent=error.message||"Could not save manual entry.";}
+  finally{manualSaveButton.disabled=false;}
+}
+manualSaveButton.addEventListener("click",saveManualEntry);
+manualCancelButton.addEventListener("click",()=>manualDialog.close());
 
 function noteAddressKey(a) { return [a.reportYear,a.reportMonth,a.reportDate??"",a.workplaceKey??"",a.fieldKey,a.scopeKey??""].join("|"); }
 function currentNoteAddress(date, workplace, fieldKey) { const p=date.split("-").map(Number); return {reportYear:p[0],reportMonth:p[1],reportDate:date,workplaceKey:workplace,fieldKey,scopeKey:null}; }
@@ -231,6 +284,8 @@ async function loadReport() {
     reportRows = data;
     await loadCellNotes(workbookYear, workbookMonth);
     selectedSheet = "day:" + dateForDay(1);
+    manualEntries.clear();
+    await loadManualEntryForDate(selectedSheet.slice(4));
     renderSheetTabs();
     updateSummary();
     renderRows();
@@ -332,7 +387,7 @@ function addSheetTab(label, text, key, extraClass = "") {
   button.textContent = text;
   button.title = label;
   button.setAttribute("aria-pressed", String(selectedSheet === key));
-  button.addEventListener("click", () => { selectedSheet = key; renderSheetTabs(); renderRows(); });
+  button.addEventListener("click", () => { selectedSheet = key; renderSheetTabs(); renderRows(); if(key.startsWith("day:")) loadManualEntryForDate(key.slice(4)); });
   sheetTabs.append(button);
 }
 function updateSummary() {
@@ -414,6 +469,11 @@ function renderRows() {
       if (selectedSheet.startsWith("day:")) {
         applyDailyConditionalFormatting(cell, key, row);
         if (key === "workplace" && row.part !== "Není naplánována směna v MES") cell.classList.add("cf-workplace-orange");
+        if (key === "workplace" && row.manualEntry) {
+          const edit=document.createElement("button"); edit.type="button"; edit.className="manual-entry-edit"; edit.textContent="Upravit"; edit.title="Edit manual production data";
+          edit.addEventListener("click",event=>{event.stopPropagation();openManualEntry(selectedSheet.slice(4),manualEntries.get(manualEntryKey(selectedSheet.slice(4))));});
+          cell.append(edit);
+        }
       }
       if (noteFields[key] && (selectedSheet.startsWith("day:") || selectedSheet === "monthly")) {
         const address = selectedSheet.startsWith("day:")
@@ -576,11 +636,20 @@ function getDailyRows(date) {
   return workplaces.map(workplace => {
     const row = reportRows.find(item => dateKey(item.planDate) === date && String(item.unitName ?? "Unknown") === workplace);
     const targets = targetByWorkplace.get(workplace.toLocaleLowerCase()) ?? {};
-    if (!row) return { workplace, target: null, shifts: null, part: workplace === "100% Check" ? "Ruční zápis dat" : "Není naplánována směna v MES", output: null, difference: null, scrap: null, scrapPercent: null, badmark: null, ...targets, grossOee: null, grossQ: null, grossR: null, grossA: null, noMesShift: true, manualEntry: workplace === "100% Check" };
+    if (workplace === "100% Check") {
+      const entry=manualEntries.get(manualEntryKey(date));
+      const target=numberValue(entry?.targetOkPieces), output=numberValue(entry?.producedPieces), scrap=numberValue(entry?.rejects);
+      return { workplace, target, shifts: entry?.shiftCount??null, part: "Ruční zápis dat", output,
+        difference: target!==null&&target!==0&&output!==null?output/target:null, scrap,
+        scrapPercent: output===null&&scrap===null?null:(scrap??0)/((scrap??0)+(output??0))||0,
+        badmark: entry?.badmark??null, ...targets, grossOee:null, grossQ:null, grossR:null, grossA:null,
+        noMesShift:true, manualEntry:true };
+    }
+    if (!row) return { workplace, target: null, shifts: null, part: "Není naplánována směna v MES", output: null, difference: null, scrap: null, scrapPercent: null, badmark: null, ...targets, grossOee: null, grossQ: null, grossR: null, grossA: null, noMesShift: true, manualEntry: false };
     const output=numberValue(row.totalOutput), scrap=numberValue(row.totalRejected), target=numberValue(row.shiftsTarget);
     return { workplace, target, shifts: row.shiftsCount, part: row.partmasters, output, difference: target !== null && target !== 0 && output !== null ? output / target : null, scrap,
       scrapPercent: output===null && scrap===null ? null : (scrap??0)/((scrap??0)+(output??0))||0,
-      badmark: row.totalBadmark, ...targets, grossOee: row.grossOee, grossQ: row.q, grossR: row.r, grossA: row.grossA, noMesShift: false };
+      badmark: row.totalBadmark, ...targets, grossOee: row.grossOee, grossQ: row.q, grossR: row.r, grossA: row.grossA, noMesShift: false, manualEntry:false };
   });
 }
 function getMonthlyRows() {
