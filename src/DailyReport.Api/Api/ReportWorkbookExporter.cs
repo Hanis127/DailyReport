@@ -37,25 +37,63 @@ public static class ReportWorkbookExporter
         "Scrap", "Badmark", "Gross A", "Net A", "R", "Q", "Gross OEE", "Net OEE"
     ];
 
-    private static readonly Dictionary<string, decimal?[]> KpiTargets = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Slitter"] = [0.1m, 1m, 0.5m, 0.2m],
-        ["Multichamfering machine 1"] = [0.18m, 1m, 0.58m, 0.3103m],
-        ["Multichamfering machine 3"] = [0.38m, 1m, 0.8m, 0.475m],
-        ["Press 1"] = [0.77m, 0.9972m, 0.95m, 0.8128m],
-        ["Press 3"] = [0.6m, 0.9972m, 0.95m, 0.6333m],
-        ["Bihler 3C"] = [0.5m, 0.999m, 0.8342m, 0.6m],
-        ["Bihler 4D"] = [0.35m, 0.999m, 0.75m, 0.4672m],
-        ["5B Line"] = [0.4m, 0.999m, 0.9m, 0.4449m],
-        ["8A Line"] = [0.4m, 0.999m, 0.7m, 0.572m],
-        ["Chamfering 1"] = [0.5m, 0.9995m, 0.95m, 0.5266m],
-        ["Chamfering 2"] = [0.5m, 0.9995m, 0.95m, 0.5266m],
-        ["Welding"] = [0.85m, 0.9995m, 1m, 0.8504m],
-        ["Assembly"] = [0.8m, 0.9999m, 0.95m, 0.8422m],
-        ["Assembly 2"] = [0.4m, 0.9999m, 0.5m, 0.8m],
-        ["BG CNC 1"] = [0.69m, 0.9999m, 0.95m, 0.7264m],
-        ["BG Press 1"] = [0.69m, 0.9999m, 0.95m, 0.7264m]
-    };
+    private sealed record KpiTarget(string Workplace, decimal? TargetOee, decimal? GrossOee, decimal? TargetQ, decimal? GrossQ, decimal? TargetR, decimal? GrossR, decimal? TargetA, decimal? GrossA);
+
+    private static readonly KpiTarget[] KpiTargets =
+    [
+        new("Slitter", 0.1m, 0.0959m, 1m, 1m, 0.5m, 0.5434m, 0.2m, 0.1765m),
+        new("Multichamfering machine 1", 0.18m, 0.1558m, 1m, 1m, 0.58m, 0.417m, 0.3103m, 0.3736m),
+        new("Multichamfering machine 2", 0.38m, 0.3421m, 1m, 0.9998m, 0.8m, 0.8375m, 0.475m, 0.4086m),
+        new("Multichamfering machine 3", 0.38m, 0.3421m, 1m, 0.9994m, 0.8m, 0.8039m, 0.475m, 0.3961m),
+        new("Press 1", 0.77m, 0.6981m, 0.9972m, 0.9974m, 0.95m, 0.8884m, 0.8128m, 0.7878m),
+        new("Press 2", 0.8m, 0.7199m, 0.9972m, 0.9985m, 0.95m, 0.937m, 0.8445m, 0.7694m),
+        new("Press 3", 0.6m, 0.6841m, 0.9972m, 0.9984m, 0.95m, 0.9134m, 0.6333m, 0.7502m),
+        new("Press 4", 0.77m, 0.7346m, 0.9972m, 0.9973m, 0.95m, 0.9375m, 0.8128m, 0.7858m),
+        new("Press 5", 0.75m, 0.6718m, 0.9972m, 0.9989m, 0.95m, 0.9151m, 0.7917m, 0.7349m),
+        new("Bihler 3C", 0.5m, 0.4383m, 0.999m, 0.9986m, 0.8342m, 0.8409m, 0.6m, 0.552m),
+        new("Bihler 4D", 0.35m, 0.1648m, 0.999m, 0.9992m, 0.75m, 0.6897m, 0.4672m, 0.2392m),
+        new("5B Line", 0.4m, 0.3483m, 0.999m, 0.9985m, 0.9m, 0.8561m, 0.4449m, 0.4032m),
+        new("8A Line", 0.4m, 0.4228m, 0.999m, 0.9941m, 0.7m, 0.7463m, 0.572m, 0.5699m),
+        new("Chamfering 1", 0.5m, 0.2631m, 0.9995m, 1m, 0.95m, 0.9558m, 0.5266m, 0.2752m),
+        new("Chamfering 2", 0.5m, null, 0.9995m, null, 0.95m, null, 0.5266m, null),
+        new("Welding", 0.85m, 0.7448m, 0.9995m, 0.998m, 1m, 1.181m, 0.8504m, 0.632m),
+        new("Assembly", 0.8m, 0.7649m, 0.9999m, 1m, 0.95m, 1.1568m, 0.8422m, 0.6612m),
+        new("Assembly 2", 0.4m, 0.6337m, 0.9999m, 1m, 0.5m, 1.1214m, 0.8m, 0.5651m),
+        new("Grooving TW", 0.8m, null, 0.9999m, null, 1m, null, 0.8001m, null),
+        new("BG Press 1", 0.69m, 0.238m, 0.9999m, null, 0.95m, 0.238m, 0.7264m, null),
+        new("BG CNC 1", 0.69m, 0.238m, 0.9999m, null, 0.95m, 0.238m, 0.7264m, null),
+        new("Line 1", 0.68m, 0.677m, 0.99m, 0.9909m, 0.9m, 0.8836m, 0.7632m, 0.7732m),
+        new("Line 2", 0.7m, 0.6898m, 0.99m, 0.9909m, 0.9m, 0.8836m, 0.7856m, 0.7926m),
+        new("Line 3", 0.62m, 0.5243m, 0.99m, 0.9831m, 0.9m, 0.8371m, 0.6959m, 0.637m),
+        new("Line 4", 0.6m, 0.6371m, 0.99m, 0.9894m, 0.9m, 0.8341m, 0.6734m, 0.772m),
+        new("Line 6", 0.565m, 0.5274m, 0.99m, 0.9755m, 0.8m, 0.905m, 0.7134m, 0.5975m),
+        new("Line 7", 0.62m, 0.6031m, 0.99m, 0.9831m, 0.9m, 0.8371m, 0.6959m, 0.6399m),
+        new("InkJet 1", 0.68m, 0.4383m, 0.999m, 0.9986m, 0.9m, 0.841m, 0.7563m, null),
+        new("InkJet 2", 0.65m, 0.4383m, 0.999m, 0.9986m, 0.95m, 0.841m, 0.6849m, null),
+        new("InkJet 3", 0.65m, 0.4383m, 0.999m, 0.9986m, 0.95m, 0.841m, 0.6849m, null),
+        new("InkJet 4", 0.68m, 0.4383m, 0.999m, 0.9986m, 0.9m, 0.841m, 0.7563m, null),
+        new("InkJet 5", 0.7m, 0.4383m, 0.999m, 0.9986m, 0.95m, 0.841m, 0.7376m, null),
+        new("InkJet 6", 0.68m, 0.4383m, 0.999m, 0.9986m, 0.9m, 0.841m, 0.7563m, null),
+        new("InkJet 7", 0.68m, 0.4383m, 0.999m, 0.9986m, 0.95m, 0.841m, 0.7563m, null),
+        new("Coating Line 1", 0.38m, null, 0.98m, null, 0.65m, null, 0.5966m, null),
+        new("Six-Point", 0.54m, null, 0.999m, null, 0.9m, null, 0.6006m, null),
+        new("Plating", 0.7m, 0.4383m, 0.999m, 0.9986m, 1m, 0.841m, 0.7007m, null),
+        new("Grading 1", 0.71m, 0.4383m, 0.999m, 0.9986m, 0.9m, 0.8409m, 0.7897m, null),
+        new("Grading 2", 0.8m, 0.4383m, 0.999m, 0.9986m, 0.95m, 0.8409m, 0.843m, null),
+        new("TFB01", 0.92m, 0.4383m, 0.9993m, 0.9986m, 1m, 0.8409m, 0.9206m, null),
+        new("TFB02", 0.92m, 0.4383m, 0.9993m, 0.9986m, 1m, 0.8409m, 0.9206m, null),
+        new("TFB03", 0.92m, 0.4383m, 0.9993m, 0.9986m, 1m, 0.8409m, 0.9206m, null),
+        new("TFB04", 0.9m, 0.4383m, 0.9993m, 0.9986m, 1m, 0.8409m, 0.9006m, null),
+        new("TFB05", 0.9m, 0.4383m, 0.9993m, 0.9986m, 1m, 0.8409m, 0.9006m, null),
+        new("TFB06", 0.92m, 0.4383m, 0.9993m, 0.9986m, 1m, 0.8409m, 0.9206m, null),
+        new("TFB07", 0.9m, 0.4383m, 0.9993m, 0.9986m, 1m, 0.8409m, 0.9006m, null),
+        new("TFB08", 0.8m, 0.4383m, 0.9993m, 0.9986m, 1m, 0.8409m, 0.8006m, null),
+        new("TFB09", 0.9m, 0.4383m, 0.9993m, 0.9986m, 1m, 0.8409m, 0.9006m, null),
+        new("TFB10", 0.9m, 0.4383m, 0.9993m, 0.9986m, 1m, 0.8409m, 0.9006m, null)
+    ];
+
+    private static readonly Dictionary<string, KpiTarget> TargetByWorkplace =
+        KpiTargets.ToDictionary(target => target.Workplace, StringComparer.OrdinalIgnoreCase);
 
     public static byte[] Create(
         int year,
@@ -98,7 +136,7 @@ public static class ReportWorkbookExporter
         foreach (var workplace in Workplaces)
         {
             dayRows.TryGetValue(workplace, out var mes);
-            KpiTargets.TryGetValue(workplace, out var targets);
+            TargetByWorkplace.TryGetValue(workplace, out var targets);
             var target = workplace == "100% Check" ? manual?.TargetOkPieces : mes?.ShiftsTarget;
             var shifts = workplace == "100% Check" ? manual?.ShiftCount : mes?.ShiftsCount;
             var output = workplace == "100% Check" ? manual?.ProducedPieces : mes?.TotalOutput;
@@ -115,10 +153,10 @@ public static class ReportWorkbookExporter
             object?[] values =
             [
                 workplace, target, shifts, part, output, difference, scrap, scrapPercent, badmark,
-                targets is null ? null : targets[0], mes?.GrossOee,
-                targets is null ? null : targets[1], mes?.Q,
-                targets is null ? null : targets[2], mes?.R,
-                targets is null ? null : targets[3], mes?.GrossA
+                targets?.TargetOee, mes?.GrossOee,
+                targets?.TargetQ, mes?.Q,
+                targets?.TargetR, mes?.R,
+                targets?.TargetA, mes?.GrossA
             ];
             WriteValues(sheet, rowIndex, values);
             if (workplace == "100% Check")
@@ -217,15 +255,15 @@ public static class ReportWorkbookExporter
 
     private static void WriteTargetsSheet(IXLWorksheet sheet)
     {
-        string[] headers = ["Line", "Target Gross OEE", "Target Gross Q", "Target Gross R", "Target Gross A"];
+        string[] headers = ["Line", "Target Gross OEE", "Gross OEE", "Target Gross Q", "Gross Q", "Target Gross R", "Gross R", "Target Gross A", "Gross A"];
         WriteHeader(sheet, headers);
         var row = 2;
-        foreach (var workplace in Workplaces.Where(name => name != "100% Check"))
+        foreach (var target in KpiTargets)
         {
-            KpiTargets.TryGetValue(workplace, out var values);
-            WriteValues(sheet, row++, [workplace,
-                values is null ? null : values[0], values is null ? null : values[1],
-                values is null ? null : values[2], values is null ? null : values[3]]);
+            WriteValues(sheet, row++, [
+                target.Workplace, target.TargetOee, target.GrossOee, target.TargetQ,
+                target.GrossQ, target.TargetR, target.GrossR, target.TargetA, target.GrossA
+            ]);
         }
         FormatBody(sheet, row - 1, headers.Length);
         sheet.Columns().AdjustToContents();
