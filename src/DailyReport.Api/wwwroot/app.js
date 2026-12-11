@@ -188,7 +188,9 @@ const dataColumns = [
 
 const now = new Date();
 monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-document.querySelector("#language-picker").addEventListener("change",event=>setLanguage(event.target.value));\napplyStaticTranslations();\nloadButton.addEventListener("click", loadReport);
+document.querySelector("#language-picker").addEventListener("change",event=>setLanguage(event.target.value));
+applyStaticTranslations();
+loadButton.addEventListener("click", loadReport);
 refreshButton.addEventListener("click", loadReport);
 previousMonthButton.addEventListener("click", () => shiftMonth(-1));
 nextMonthButton.addEventListener("click", () => shiftMonth(1));
