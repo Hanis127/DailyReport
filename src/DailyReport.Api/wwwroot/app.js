@@ -1,3 +1,111 @@
+
+// UI localization (English / Czech). The selected language is stored in this browser.
+const translations = {
+  "MES production report": "Výrobní report MES",
+  "MES · read only": "MES · pouze pro čtení",
+  "PRODUCTION REPORT": "VÝROBNÍ REPORT",
+  "Daily production report": "Denní výrobní report",
+  "Excel-inspired layout · import your local .xlsm/.xlsx to inspect original sheets; MES remains read-only.": "Rozložení podobné Excelu · importujte místní .xlsm/.xlsx pro zobrazení původních listů; MES zůstává pouze pro čtení.",
+  "Month": "Měsíc",
+  "Load report": "Načíst report",
+  "Monthly totals": "Měsíční součty",
+  "MES OK pcs.": "MES OK ks",
+  "Scrap": "Zmetky",
+  "Badmark": "Badmark",
+  "Workplace records": "Záznamy pracovišť",
+  "Daily report": "Denní report",
+  "Loading the current month…": "Načítání aktuálního měsíce…",
+  "Excel file": "Soubor Excel",
+  "Import workbook": "Importovat sešit",
+  "Export sheet CSV": "Exportovat list CSV",
+  "Download Excel": "Stáhnout Excel",
+  "Find workplace": "Najít pracoviště",
+  "Workplace…": "Pracoviště…",
+  "Refresh": "Obnovit",
+  "MES not connected – manual entry in the table": "MES není zapojen – ruční zápis do tabulky",
+  "MES connected – manual entry in FieldClient": "MES zapojen – ruční zápis do FieldClient",
+  "No shift scheduled in MES": "V MES není naplánována směna",
+  "Line total / Workplace highlighted in orange": "Součet linek / Workplace oranžově",
+  "Import an Excel workbook or load MES data.": "Importujte sešit Excel nebo načtěte data MES.",
+  "0 rows": "0 řádků",
+  "Imported workbook values are read-only in this preview. Uploads stay in app memory and are not committed to Git.": "Hodnoty importovaného sešitu jsou v tomto náhledu pouze pro čtení. Nahrané soubory zůstávají v paměti aplikace a neukládají se do Gitu.",
+  "Data mapping note": "Poznámka k mapování dat",
+  "The MES procedure provides actual production and KPI values. KPI targets are maintained in the visible nové_targety reference sheet. Target OK pcs. still requires its source value; production ACTIN remains read-only.": "Procedura MES poskytuje skutečné hodnoty výroby a KPI. Cíle KPI jsou vedeny v referenčním listu nové_targety. Cílový počet OK ks stále vyžaduje zdrojovou hodnotu; databáze ACTIN zůstává pouze pro čtení.",
+  "Cell note": "Poznámka k buňce",
+  "Note": "Poznámka",
+  "Write a note for this cell…": "Zadejte poznámku k této buňce…",
+  "Cancel": "Zrušit",
+  "Delete note": "Smazat poznámku",
+  "Save note": "Uložit poznámku",
+  "Enter values – 100% Check": "Zadat hodnoty – 100% Check",
+  "Number of shifts": "Počet směn",
+  "Produced OK pcs.": "Vyrobeno OK ks",
+  "Save": "Uložit",
+  "Workplace": "Pracoviště",
+  "Target OK pcs": "Cíl OK ks",
+  "Sh.": "Sm.",
+  "Part No.": "Číslo dílu",
+  "Difference OK": "Plnění cíle OK",
+  "Scrap %": "Zmetkovitost %",
+  "Target Gross OEE": "Cíl Gross OEE",
+  "Gross OEE": "Gross OEE",
+  "Target Gross Q": "Cíl Gross Q",
+  "Gross Q": "Gross Q",
+  "Target Gross R": "Cíl Gross R",
+  "Gross R": "Gross R",
+  "Target Gross A": "Cíl Gross A",
+  "Gross A": "Gross A",
+  "Yield": "Výtěžnost",
+  "Date": "Datum",
+  "Shift target": "Cíl směn",
+  "Shifts": "Směny",
+  "Net A": "Net A",
+  "R": "R",
+  "Q": "Q",
+  "Net OEE": "Net OEE",
+  "Slitter": "Podélná řezačka",
+  "Multichamfering machine 1": "Multisrážečka 1",
+  "Multichamfering machine 2": "Multisrážečka 2",
+  "Multichamfering machine 3": "Multisrážečka 3",
+  "Měsíční": "Měsíční",
+  "Ruční_zadání": "Ruční_zadání",
+  "Ruční zadání": "Ruční zadání",
+  "Data": "Data",
+  "nové_targety": "nové_targety",
+  "Line": "Linka",
+  "Daily production sheet": "Denní výrobní list",
+  "Monthly production summary": "Měsíční přehled výroby",
+  "Read-only rows returned by the approved MES procedure": "Řádky pouze pro čtení vrácené schválenou procedurou MES",
+  "No workbook has been imported. Import your original .xlsm report to inspect the Ruční_zadání sheet.": "Není importován žádný sešit. Importujte původní report .xlsm pro zobrazení listu Ruční_zadání.",
+  "Import the original Excel workbook to inspect this sheet": "Importujte původní sešit Excel pro zobrazení tohoto listu",
+  "Target reference values · stored separately from MES production data": "Referenční cílové hodnoty · uložené odděleně od výrobních dat MES",
+  "Worksheet not found in imported workbook.": "List nebyl v importovaném sešitu nalezen.",
+  "No cells match the search.": "Vyhledávání neodpovídá žádným buňkám.",
+  "No rows match the selected sheet or filter.": "Vybranému listu nebo filtru neodpovídají žádné řádky.",
+  "No MES records for this date.": "Pro toto datum nejsou v MES žádné záznamy.",
+  "There is no visible sheet data to export.": "Nejsou k dispozici žádná viditelná data k exportu.",
+  "Manual entry sheet": "List ručního zadání",
+  "rows": "řádků",
+  "target lines": "cílových linek",
+  "Součet": "Součet",
+  "Ruční zápis dat": "Ruční zápis dat"
+};
+let currentLanguage = localStorage.getItem("dailyreport-language") === "cs" ? "cs" : "en";
+function tr(value) { return currentLanguage === "cs" ? (translations[value] ?? value) : value; }
+function applyStaticTranslations() {
+  document.documentElement.lang = currentLanguage;
+  document.querySelectorAll("[data-i18n]").forEach(el => { const key=el.dataset.i18n; if(el.dataset.i18nOriginal===undefined) el.dataset.i18nOriginal=el.textContent; el.textContent=tr(el.dataset.i18nOriginal); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { const key=el.dataset.i18nPlaceholder; if(el.dataset.i18nPlaceholderOriginal===undefined) el.dataset.i18nPlaceholderOriginal=el.getAttribute("placeholder")||""; el.setAttribute("placeholder",tr(el.dataset.i18nPlaceholderOriginal)); });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach(el => { if(el.dataset.i18nAriaOriginal===undefined) el.dataset.i18nAriaOriginal=el.getAttribute("aria-label")||""; el.setAttribute("aria-label",tr(el.dataset.i18nAriaOriginal)); });
+  const picker=document.querySelector("#language-picker"); if(picker) picker.value=currentLanguage;
+}
+function setLanguage(language) {
+  currentLanguage=language==="cs"?"cs":"en"; localStorage.setItem("dailyreport-language",currentLanguage); applyStaticTranslations();
+  renderSheetTabs(); renderRows(); updateSummary();
+  if(selectedSheet?.startsWith("day:")) renderDayNotesSummary();
+  if(statusBox.dataset.statusKey) statusBox.textContent=tr(statusBox.dataset.statusKey);
+}
+
 const monthInput = document.querySelector("#report-month");
 const loadButton = document.querySelector("#load-report");
 const refreshButton = document.querySelector("#refresh-report");
@@ -80,7 +188,7 @@ const dataColumns = [
 
 const now = new Date();
 monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-loadButton.addEventListener("click", loadReport);
+document.querySelector("#language-picker").addEventListener("change",event=>setLanguage(event.target.value));\napplyStaticTranslations();\nloadButton.addEventListener("click", loadReport);
 refreshButton.addEventListener("click", loadReport);
 previousMonthButton.addEventListener("click", () => shiftMonth(-1));
 nextMonthButton.addEventListener("click", () => shiftMonth(1));
@@ -158,15 +266,15 @@ function renderDayNotesSummary() {
  const date=selectedSheet.slice(4);
  const notes=[...cellNotes.values()].filter(note=>note.address.reportDate===date)
   .sort((a,b)=>String(a.address.workplaceKey??"").localeCompare(String(b.address.workplaceKey??"")) || String(a.address.fieldKey).localeCompare(String(b.address.fieldKey)));
- const heading=document.createElement("h3"); heading.textContent="Poznámky k tomuto dni ("+notes.length+")"; panel.append(heading);
+ const heading=document.createElement("h3"); heading.textContent=currentLanguage==="cs"?"Poznámky k tomuto dni ("+notes.length+")":"Notes for this day ("+notes.length+")"; panel.append(heading);
  if(!notes.length) {
-  const empty=document.createElement("p"); empty.className="day-notes-empty"; empty.textContent="Pro tento den zatím nejsou uložené žádné poznámky."; panel.append(empty); return;
+  const empty=document.createElement("p"); empty.className="day-notes-empty"; empty.textContent=currentLanguage==="cs"?"Pro tento den zatím nejsou uložené žádné poznámky.":"No notes have been saved for this day yet."; panel.append(empty); return;
  }
  const list=document.createElement("div"); list.className="day-notes-list";
  for(const note of notes) {
   const item=document.createElement("article"); item.className="day-note-item";
   const top=document.createElement("div"); top.className="day-note-heading";
-  const location=document.createElement("strong"); location.textContent=(note.address.workplaceKey||"Souhrn")+" · "+(noteFieldLabels[note.address.fieldKey]||note.address.fieldKey);
+  const location=document.createElement("strong"); location.textContent=(note.address.workplaceKey|| (currentLanguage==="cs"?"Souhrn":"Summary"))+" · "+(noteFieldLabels[note.address.fieldKey]||note.address.fieldKey);
   const meta=document.createElement("span"); meta.textContent=note.updatedBy+" · "+new Date(note.updatedAtUtc).toLocaleString();
   const body=document.createElement("p"); body.textContent=note.text;
   top.append(location,meta); item.append(top,body); list.append(item);
@@ -180,7 +288,7 @@ function addCellNoteControl(cell,address) {
  button.title=note
   ? note.text + "\n\n" + note.updatedBy + " · " + new Date(note.updatedAtUtc).toLocaleString()
   : "Add cell note";
- button.setAttribute("aria-label",note?"Open cell note":"Add cell note");
+ button.setAttribute("aria-label",note?tr("Open cell note"):tr("Add cell note"));
  button.addEventListener("click",event=>{event.stopPropagation();openCellNote(address,note);});
  cell.classList.add("cell-note-enabled"); cell.append(button);
 }
@@ -230,7 +338,7 @@ noteDeleteButton.addEventListener("click",deleteCellNote);
 noteCancelButton.addEventListener("click",()=>noteDialog.close());
 
 function setStatus(message, isError = false) {
-  statusBox.textContent = message;
+  statusBox.dataset.statusKey = message; statusBox.textContent = tr(message);
   statusBox.classList.toggle("error", isError);
 }
 function numberValue(value) {
@@ -384,7 +492,7 @@ function addSheetTab(label, text, key, extraClass = "") {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "sheet-tab " + extraClass + (selectedSheet === key ? " active" : "");
-  button.textContent = text;
+  button.textContent = tr(text);
   button.title = label;
   button.setAttribute("aria-pressed", String(selectedSheet === key));
   button.addEventListener("click", () => { selectedSheet = key; renderSheetTabs(); renderRows(); if(key.startsWith("day:")) loadManualEntryForDate(key.slice(4)); });
@@ -398,7 +506,7 @@ function updateSummary() {
 }
 function makeCell(value, className = "") {
   const td = document.createElement("td");
-  td.textContent = value === null || value === undefined || value === "" ? "" : String(value);
+  td.textContent = value === null || value === undefined || value === "" ? "" : tr(String(value));
   if (className) td.className = className;
   return td;
 }
@@ -444,7 +552,7 @@ function renderRows() {
 
   const header = document.createElement("tr");
   for (const [label, key] of columns) {
-    const th = document.createElement("th"); th.textContent = label;
+    const th = document.createElement("th"); th.textContent = tr(label);
     if (key !== "workplace" && key !== "unitName" && key !== "planDate") th.className = "numeric";
     header.append(th);
   }
@@ -503,7 +611,7 @@ function renderRows() {
 function renderTargetRows(query) {
   setHeading("nové_targety", "Target reference values · stored separately from MES production data");
   const header = document.createElement("tr");
-  for (const [label,key] of targetColumns) { const th=document.createElement("th"); th.textContent=label; if(key!=="workplace") th.className="numeric"; header.append(th); }
+  for (const [label,key] of targetColumns) { const th=document.createElement("th"); th.textContent=tr(label); if(key!=="workplace") th.className="numeric"; header.append(th); }
   rowsHead.append(header);
   const filtered=targetRows.filter(row=>isVisibleWorkplace(row.workplace) && (!query || row.workplace.toLocaleLowerCase().includes(query)));
   for(const row of filtered){ const tr=document.createElement("tr"); for(const [,key] of targetColumns) tr.append(makeCell(key==="workplace"?row[key]:(row[key]==="x"?"x":formatPercent(row[key])),key==="workplace"?"workplace":"numeric")); rowsBody.append(tr); }
