@@ -285,7 +285,7 @@ public static class ReportWorkbookExporter
 
         // The monthly total intentionally contains only the requested production totals.
         WriteValues(sheet, rowIndex, [
-            "Total", null, null, totalOutput, null, totalScrap, null, totalBadmark, totalBadmark
+            "Total", null, null, totalOutput, null, totalScrap, null, totalBadmark, totalOutput + totalScrap + totalBadmark
         ]);
         var totalRange = sheet.Range(rowIndex, 1, rowIndex, MonthlyHeaders.Length);
         totalRange.Style.Font.Bold = true;
