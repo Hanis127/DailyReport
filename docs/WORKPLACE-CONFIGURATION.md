@@ -9,7 +9,7 @@ The MES source remains strictly read-only. The application does not discover or 
 ## Tables
 
 - `dbo.WorkplaceConfig`: one row per known Workplace, with inclusive `VisibleFrom` and optional inclusive `VisibleTo` dates. `IsEnabled = 0` disables the Workplace for all periods without deleting its history.
-- `dbo.WorkplaceDivisionHistory`: time-ranged Division assignments for a Workplace. `ValidFrom` and `ValidTo` are inclusive. Adjacent ranges are allowed; overlapping ranges for the same Workplace are rejected by a database trigger.
+- `dbo.WorkplaceDivisionHistory`: time-ranged Division assignments and display ordering for a Workplace. `ValidFrom` and `ValidTo` are inclusive. `DivisionName` may be null for historical periods that had one ungrouped list. `DivisionOrder` controls the order of division headings and `WorkplaceOrder` controls the order of Workplace within that historical layout. Adjacent ranges are allowed; overlapping ranges for the same Workplace are rejected by a database trigger.
 
 A Workplace may have multiple Division history rows, for example:
 
@@ -32,7 +32,7 @@ The visibility dates are inclusive. A Workplace ending on 2026-03-31 is included
 
 ## Division rule
 
-Division assignments use inclusive validity dates. For daily sheets, the Division should be resolved against the individual report date. For a monthly summary, resolve the Division as of the first day of the selected month; operational reorganizations should therefore be recorded on the first day of a month when the entire monthly summary is expected to use one grouping.
+Division assignments use inclusive validity dates. For daily sheets, resolve Division and display order against the individual report date. For a monthly summary, resolve them as of the first day of the selected month; operational reorganizations should therefore be recorded on the first day of a month when the entire monthly summary is expected to use one grouping. A null DivisionName means render one continuous list without division headings.
 
 The API/export implementation must use one shared configuration/read model so the browser report and Excel workbook cannot diverge.
 
@@ -40,7 +40,7 @@ The API/export implementation must use one shared configuration/read model so th
 
 Administrators maintain both tables directly in the `DailyReport` database. Do not insert or update anything in `DBCZMC01.ACTIN`.
 
-No initial seed data is included in the schema script. The real Workplace list, visibility dates, and historical Division assignments must be verified before inserting configuration rows. In particular, do not infer historical Division membership from KPI target rows.
+No initial seed data is included in the schema script. The real Workplace list, visibility dates, historical Division assignments, and exact display order must be verified before inserting configuration rows. In particular, do not infer historical Division membership from KPI target rows.
 
 ## Deployment
 
