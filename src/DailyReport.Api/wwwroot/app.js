@@ -608,7 +608,7 @@ function renderRows() {
       else if (key === "output") value = formatNumber(sum(displayRows.filter(row => !row.noMesShift), "output"));
       else if (key === "scrap") value = formatNumber(sum(displayRows, "scrap"));
       else if (key === "badmark") value = formatNumber(sum(displayRows, "badmark"));
-      else if (key === "yield") value = formatNumber(sum(displayRows, "badmark"));
+      else if (key === "yield") value = formatNumber(sum(displayRows.filter(row => !row.noMesShift), "output") + sum(displayRows, "scrap") + sum(displayRows, "badmark"));
       const cell = makeCell(value, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric");
       if (key === "workplace") cell.classList.add("cf-workplace-orange");
       if (key === "yield") cell.classList.add("cf-green");
