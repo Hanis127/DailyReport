@@ -258,8 +258,14 @@ public static class ReportWorkbookExporter
                 WriteValues(sheet, rowIndex, [
                     workplace, null, null, "Není naplánována směna v MES", null, null, null, null, null
                 ]);
+                var missingRow = sheet.Range(rowIndex, 1, rowIndex, MonthlyHeaders.Length);
+                missingRow.Style.Fill.BackgroundColor = workplace.Equals("BG Press 1", StringComparison.OrdinalIgnoreCase)
+                    ? XLColor.FromHtml("#c6e4f5")
+                    : XLColor.FromHtml("#d9d9d9");
                 sheet.Cell(rowIndex, 4).Style.Fill.BackgroundColor = XLColor.FromHtml("#d9d9d9");
-                sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+                sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = workplace.Equals("BG Press 1", StringComparison.OrdinalIgnoreCase)
+                    ? XLColor.FromHtml("#c6e4f5")
+                    : XLColor.FromHtml("#fce4d6");
                 rowIndex++;
                 continue;
             }
@@ -462,14 +468,15 @@ public static class ReportWorkbookExporter
     {
         var row = sheet.Row(rowIndex);
         var isManual = workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase);
-        var noMesShift = mes is null && !isManual;
+        var isFieldClient = workplace.Equals("BG Press 1", StringComparison.OrdinalIgnoreCase);
+        var noMesShift = mes is null && !isManual && !isFieldClient;
 
         var dailyRow = sheet.Range(rowIndex, 1, rowIndex, DailyHeaders.Length);
         if (isManual)
             dailyRow.Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
         else if (noMesShift)
             dailyRow.Style.Fill.BackgroundColor = XLColor.FromHtml("#d9d9d9");
-        else if (workplace.Equals("BG Press 1", StringComparison.OrdinalIgnoreCase))
+        else if (isFieldClient)
             dailyRow.Style.Fill.BackgroundColor = XLColor.FromHtml("#c6e4f5");
 
         if (noMesShift)
