@@ -130,7 +130,9 @@ public static class ReportWorkbookExporter
         IReadOnlyList<MesDailyReportRow> mesRows, ManualEntry? manual)
     {
         WriteHeader(sheet, DailyHeaders);
-        var dayRows = mesRows.Where(row => row.PlanDate == date).ToDictionary(row => row.UnitName, StringComparer.OrdinalIgnoreCase);
+        var dayRows = mesRows.Where(row => row.PlanDate == date)
+            .GroupBy(row => row.UnitName, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
         var rowIndex = 2;
 
         foreach (var workplace in Workplaces)
@@ -183,8 +185,9 @@ public static class ReportWorkbookExporter
     {
         WriteHeader(sheet, MonthlyHeaders);
         var rowIndex = 2;
-        foreach (var group in mesRows.GroupBy(row => row.UnitName, StringComparer.OrdinalIgnoreCase)
-                     .OrderBy(group => Array.IndexOf(Workplaces, group.Key) is var index && index >= 0 ? index : 999))
+        foreach (var group in mesRows.Where(row => Workplaces.Contains(row.UnitName, StringComparer.OrdinalIgnoreCase))
+                     .GroupBy(row => row.UnitName, StringComparer.OrdinalIgnoreCase)
+                     .OrderBy(group => Array.IndexOf(Workplaces, group.Key) < 0 ? 999 : Array.IndexOf(Workplaces, group.Key)))
         {
             var output = group.Sum(row => row.TotalOutput ?? 0m);
             var scrap = group.Sum(row => row.TotalRejected ?? 0m);
