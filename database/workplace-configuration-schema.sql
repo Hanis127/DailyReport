@@ -1,8 +1,8 @@
 /*
-Time-aware Workplace configuration for the DailyReport application database.
+Time-aware Workplace configuration schema for the DailyReport application database.
 Run ONLY while connected to the dedicated DailyReport database on the app SQL Server.
 This script does not connect to, read from, or modify DBCZMC01.ACTIN.
-No Workplace or Division seed rows are included until the historical mapping is verified.
+Initial reviewed history is inserted separately by workplace-configuration-seed.sql.
 */
 SET NOCOUNT ON;
 GO
