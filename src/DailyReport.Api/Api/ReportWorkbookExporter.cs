@@ -240,9 +240,9 @@ public static class ReportWorkbookExporter
             ]);
         }
         FormatBody(sheet, row - 1, headers.Length);
-        sheet.Column(1).Style.DateFormat.Format = "dd.mm.yyyy";
-        sheet.Column(9).Style.DateFormat.Format = "dd.mm.yyyy hh:mm";
-        sheet.Column(11).Style.DateFormat.Format = "dd.mm.yyyy hh:mm";
+        sheet.Column(1).Style.NumberFormat.Format = "dd.mm.yyyy";
+        sheet.Column(9).Style.NumberFormat.Format = "dd.mm.yyyy hh:mm";
+        sheet.Column(11).Style.NumberFormat.Format = "dd.mm.yyyy hh:mm";
         sheet.Columns().AdjustToContents();
         sheet.SheetView.FreezeRows(1);
     }
@@ -261,7 +261,8 @@ public static class ReportWorkbookExporter
         }
         FormatBody(sheet, row - 1, DataHeaders.Length);
         sheet.Column(1).Style.DateFormat.Format = "dd.mm.yyyy";
-        sheet.Columns(9, 14).Style.NumberFormat.Format = "0.0%";
+        for (var column = 9; column <= 14; column++)
+            sheet.Column(column).Style.NumberFormat.Format = "0.0%";
         sheet.Column(2).Width = 28;
         sheet.Column(5).Width = 28;
         sheet.SheetView.FreezeRows(1);
