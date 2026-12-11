@@ -2,6 +2,8 @@
 // UI localization (English / Czech). The selected language is stored in this browser.
 const translations = {
   "MES production report": "Výrobní report MES",
+  "Excel-inspired monthly report · MES remains read-only; manual entries are stored separately.": "Měsíční report ve stylu Excelu · MES zůstává pouze pro čtení; ruční zadání se ukládají odděleně.",
+  "Excel export includes all daily sheets, monthly summary, raw MES data, KPI targets, and saved manual entries.": "Export do Excelu obsahuje všechny denní listy, měsíční přehled, surová data MES, cílové hodnoty KPI a uložená ruční zadání.",
   "MES · read only": "MES · pouze pro čtení",
   "PRODUCTION REPORT": "VÝROBNÍ REPORT",
   "Daily production report": "Denní výrobní report",
@@ -39,7 +41,7 @@ const translations = {
   "Produced OK pcs.": "Vyrobeno OK ks",
   "Save": "Uložit",
   "Workplace": "Pracoviště",
-  "Target OK pcs": "Cíl OK ks",
+  "Target OK pcs.": "Target OK pcs.",
   "Sh.": "Sm.",
   "Part No.": "Číslo dílu",
   "Difference OK": "Plnění cíle OK",
@@ -114,6 +116,7 @@ function tr(value) {
 }
 function applyStaticTranslations() {
   document.documentElement.lang = currentLanguage;
+  monthInput.lang = currentLanguage === "en" ? "en-US" : "cs-CZ";
   document.querySelectorAll("[data-i18n]").forEach(el => { const key=el.dataset.i18n; if(el.dataset.i18nOriginal===undefined) el.dataset.i18nOriginal=el.textContent; el.textContent=tr(el.dataset.i18nOriginal); });
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { const key=el.dataset.i18nPlaceholder; if(el.dataset.i18nPlaceholderOriginal===undefined) el.dataset.i18nPlaceholderOriginal=el.getAttribute("placeholder")||""; el.setAttribute("placeholder",tr(el.dataset.i18nPlaceholderOriginal)); });
   document.querySelectorAll("[data-i18n-aria-label]").forEach(el => { if(el.dataset.i18nAriaOriginal===undefined) el.dataset.i18nAriaOriginal=el.getAttribute("aria-label")||""; el.setAttribute("aria-label",tr(el.dataset.i18nAriaOriginal)); });
@@ -167,7 +170,7 @@ const noteFields = { target:"targetOutput", shifts:"shifts", part:"partmasters",
 let workbookMonth = null;
 
 const dailyColumns = [
-  ["Workplace", "workplace"], ["Target OK pcs", "target"], ["Sh.", "shifts"],
+  ["Workplace", "workplace"], ["Target OK pcs.", "target"], ["Sh.", "shifts"],
   ["Part No.", "part"], ["MES OK pcs.", "output"], ["Difference OK", "difference"],
   ["Scrap", "scrap"], ["Scrap %", "scrapPercent"], ["Badmark", "badmark"],
   ["Target Gross OEE", "targetOee"], ["Gross OEE", "grossOee"],
