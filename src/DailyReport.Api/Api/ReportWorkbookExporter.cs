@@ -134,6 +134,8 @@ public static class ReportWorkbookExporter
             .GroupBy(row => row.UnitName, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
         var rowIndex = 2;
+        decimal targetTotal = 0m;
+        decimal outputTotal = 0m;
 
         foreach (var workplace in Workplaces)
         {
@@ -160,6 +162,8 @@ public static class ReportWorkbookExporter
                 targets?.TargetR, mes?.R,
                 targets?.TargetA, mes?.GrossA
             ];
+            targetTotal += target ?? 0m;
+            outputTotal += output ?? 0m;
             WriteValues(sheet, rowIndex, values);
             if (workplace == "100% Check")
                 sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#FCE4EC");
@@ -169,6 +173,11 @@ public static class ReportWorkbookExporter
                 sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#DDEBF7");
             rowIndex++;
         }
+
+        WriteValues(sheet, rowIndex, ["Total", targetTotal, null, null, outputTotal]);
+        sheet.Row(rowIndex).Style.Font.Bold = true;
+        sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#F4B183");
+        rowIndex++;
 
         FormatBody(sheet, rowIndex - 1, DailyHeaders.Length);
         for (var column = 10; column <= 17; column++)
