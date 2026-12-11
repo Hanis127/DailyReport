@@ -467,10 +467,14 @@ function addSheetTab(label, text, key, extraClass = "") {
   sheetTabs.append(button);
 }
 function updateSummary() {
-  document.querySelector("#row-count").textContent = reportRows.length.toLocaleString();
-  document.querySelector("#total-output").textContent = formatNumber(sum(reportRows, "totalOutput"));
-  document.querySelector("#total-rejected").textContent = formatNumber(sum(reportRows, "totalRejected"));
-  document.querySelector("#total-badmark").textContent = formatNumber(sum(reportRows, "totalBadmark"));
+  const manual = [...manualEntries.values()].filter(entry => entry.workplace === "100% Check");
+  const manualOutput = manual.reduce((total, entry) => total + (numberValue(entry.producedPieces) ?? 0), 0);
+  const manualScrap = manual.reduce((total, entry) => total + (numberValue(entry.rejects) ?? 0), 0);
+  const manualBadmark = manual.reduce((total, entry) => total + (numberValue(entry.badmark) ?? 0), 0);
+  document.querySelector("#row-count").textContent = (reportRows.length + manual.length).toLocaleString();
+  document.querySelector("#total-output").textContent = formatNumber(sum(reportRows, "totalOutput") - sum(reportRows, "totalRejected") + manualOutput);
+  document.querySelector("#total-rejected").textContent = formatNumber(sum(reportRows, "totalRejected") + manualScrap);
+  document.querySelector("#total-badmark").textContent = formatNumber(sum(reportRows, "totalBadmark") + manualBadmark);
 }
 function makeCell(value, className = "") {
   const td = document.createElement("td");
