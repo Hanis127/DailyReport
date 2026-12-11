@@ -304,3 +304,6 @@ td.cell-note-enabled:hover .cell-note-marker, td.cell-note-enabled:focus-within 
 .manual-entry-fields input { width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
 .manual-entry-dialog { width: min(520px, calc(100vw - 32px)); }
 @media (max-width: 480px) { .manual-entry-fields { grid-template-columns: 1fr; gap: 5px; } .manual-entry-fields input { margin-bottom: 8px; } }
+
+/* Language selector */
+.header-actions{margin-left:auto;display:flex;align-items:center;gap:10px}.header-actions .source-pill{margin-left:0}.language-label{color:#d7e5f7;font-size:11px}.header-actions select{border:1px solid #42607f;border-radius:6px;padding:7px 9px;background:#203956;color:#fff;font:inherit;font-size:12px}@media(max-width:600px){.header-actions{gap:6px}.language-label{display:none}.source-pill{display:none}}
