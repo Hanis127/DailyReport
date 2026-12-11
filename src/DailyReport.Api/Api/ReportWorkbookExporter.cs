@@ -210,7 +210,9 @@ public static class ReportWorkbookExporter
         IReadOnlyList<MesDailyReportRow> mesRows, IReadOnlyList<ManualEntry> manualEntries)
     {
         sheet.TabColor = XLColor.FromHtml("#ed7d31");
-        WriteHeader(sheet, MonthlyHeaders);
+        sheet.Cell(1, 1).Value = "Monthly";
+        sheet.Cell(1, 1).Style.Font.Bold = true;
+        WriteHeader(sheet, MonthlyHeaders, 2);
 
         var groupedRows = mesRows
             .Where(row => Workplaces.Contains(row.UnitName, StringComparer.OrdinalIgnoreCase))
@@ -220,7 +222,7 @@ public static class ReportWorkbookExporter
             .Where(entry => entry.Workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
-        var rowIndex = 2;
+        var rowIndex = 3;
         decimal totalOutput = 0m;
         decimal totalScrap = 0m;
         decimal totalBadmark = 0m;
@@ -283,41 +285,59 @@ public static class ReportWorkbookExporter
             rowIndex++;
         }
 
-        // The monthly total intentionally contains only the requested production totals.
         WriteValues(sheet, rowIndex, [
-            "Total", null, null, totalOutput, null, totalScrap, null, totalBadmark, totalOutput + totalScrap + totalBadmark
+            "Total", null, null, totalOutput, null, totalScrap, null, totalBadmark,
+            totalOutput + totalScrap + totalBadmark
         ]);
-        var totalRange = sheet.Range(rowIndex, 1, rowIndex, MonthlyHeaders.Length);
-        totalRange.Style.Font.Bold = true;
-        totalRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#e9eef5");
-        totalRange.Style.Border.TopBorder = XLBorderStyleValues.Medium;
-        totalRange.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
-        totalRange.Style.Border.TopBorderColor = XLColor.Black;
-        totalRange.Style.Border.BottomBorderColor = XLColor.Black;
-        sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
-        sheet.Cell(rowIndex, 1).Style.Border.LeftBorder = XLBorderStyleValues.Medium;
-        sheet.Cell(rowIndex, 1).Style.Border.LeftBorderColor = XLColor.Black;
-        sheet.Cell(rowIndex, MonthlyHeaders.Length).Style.Border.RightBorder = XLBorderStyleValues.Medium;
-        sheet.Cell(rowIndex, MonthlyHeaders.Length).Style.Border.RightBorderColor = XLColor.Black;
-        sheet.Cell(rowIndex, 9).Style.Fill.BackgroundColor = XLColor.FromHtml("#92d050");
-
+        var totalRow = rowIndex;
         var lastDataRow = rowIndex;
-        FormatBody(sheet, lastDataRow, MonthlyHeaders.Length);
-        totalRange.Style.Border.TopBorder = XLBorderStyleValues.Medium;
-        totalRange.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
-        sheet.Cell(rowIndex, 1).Style.Border.LeftBorder = XLBorderStyleValues.Medium;
-        sheet.Cell(rowIndex, MonthlyHeaders.Length).Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        FormatBody(sheet, lastDataRow, MonthlyHeaders.Length, startRow: 2);
+
+        // Match the daily sheets: thin light-grey inner grid and a framed Total row.
+        var table = sheet.Range(2, 1, lastDataRow, MonthlyHeaders.Length);
+        table.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+        table.Style.Border.InsideBorderColor = XLColor.FromHtml("#D9D9D9");
+
+        var workplaceColumn = sheet.Range(2, 1, lastDataRow, 1);
+        workplaceColumn.Style.Border.LeftBorder = XLBorderStyleValues.Medium;
+        workplaceColumn.Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        workplaceColumn.Style.Border.LeftBorderColor = XLColor.Black;
+        workplaceColumn.Style.Border.RightBorderColor = XLColor.Black;
+
+        // Remove internal edges from Total, then draw only its outside frame.
+        for (var column = 1; column <= MonthlyHeaders.Length; column++)
+        {
+            var cell = sheet.Cell(totalRow, column);
+            cell.Style.Border.LeftBorder = XLBorderStyleValues.None;
+            cell.Style.Border.RightBorder = XLBorderStyleValues.None;
+            cell.Style.Border.TopBorder = XLBorderStyleValues.None;
+            cell.Style.Border.BottomBorder = XLBorderStyleValues.None;
+            cell.Style.Font.Bold = true;
+            cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#e9eef5");
+            cell.Style.Border.TopBorder = XLBorderStyleValues.Medium;
+            cell.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
+            cell.Style.Border.TopBorderColor = XLColor.Black;
+            cell.Style.Border.BottomBorderColor = XLColor.Black;
+        }
+        sheet.Cell(totalRow, 1).Style.Border.LeftBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(totalRow, 1).Style.Border.LeftBorderColor = XLColor.Black;
+        sheet.Cell(totalRow, MonthlyHeaders.Length).Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(totalRow, MonthlyHeaders.Length).Style.Border.RightBorderColor = XLColor.Black;
+        sheet.Cell(totalRow, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+        sheet.Cell(totalRow, 9).Style.Fill.BackgroundColor = XLColor.FromHtml("#92d050");
+
+        // Match the daily workbook's fixed widths for the shared A:I columns.
+        var monthlyColumnWidths = DailyColumnWidths.Take(MonthlyHeaders.Length).ToArray();
+        for (var column = 1; column <= monthlyColumnWidths.Length; column++)
+            sheet.Column(column).Width = monthlyColumnWidths[column - 1];
+
+        sheet.Range(1, 1, 1, MonthlyHeaders.Length).Style.Border.BottomBorder = XLBorderStyleValues.Medium;
+        sheet.Range(1, 1, 1, MonthlyHeaders.Length).Style.Border.BottomBorderColor = XLColor.Black;
         sheet.Column(5).Style.NumberFormat.Format = "0.00%";
         sheet.Column(7).Style.NumberFormat.Format = "0.00%";
         sheet.Column(9).Style.NumberFormat.Format = "0.00%";
-        sheet.Column(1).Width = 28;
-
-        // Workplace is highlighted in orange and separated from the metrics.
-        var workplaceColumn = sheet.Range(1, 1, lastDataRow, 1);
-        workplaceColumn.Style.Border.RightBorder = XLBorderStyleValues.Medium;
-        workplaceColumn.Style.Border.RightBorderColor = XLColor.Black;
         WriteLegend(sheet, rowIndex + 2, MonthlyHeaders.Length);
-        sheet.SheetView.FreezeRows(1);
+        sheet.SheetView.FreezeRows(2);
     }
 
     private static void ApplyMonthlyThresholdFills(IXLWorksheet sheet, int row, decimal difference, decimal scrapPercent)
