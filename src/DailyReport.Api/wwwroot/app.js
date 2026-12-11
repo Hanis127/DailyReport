@@ -538,7 +538,7 @@ function updateSummary() {
 }
 function makeCell(value, className = "") {
   const td = document.createElement("td");
-  const rawWorkplace = className.split(/\\s+/).includes("workplace");
+  const rawWorkplace = className.split(/\s+/).includes("workplace");
   td.textContent = value === null || value === undefined || value === "" ? "" : rawWorkplace ? String(value) : tr(String(value));
   if (className) td.className = className;
   return td;
