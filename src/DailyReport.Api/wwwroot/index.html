@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="cs">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>DailyReport | Production report</title>
-  <link rel="stylesheet" href="/styles.css?v=20261211-3">
-  <script src="/app.js?v=20261211-2" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261211-5">
+  <script src="/app.js?v=20261211-5" defer></script>
 </head>
 <body>
   <header class="app-header">
     <div class="brand-mark" aria-hidden="true">DR</div>
     <div class="brand-copy"><h1>DailyReport</h1><p data-i18n>MES production report</p></div>
-    <div class="header-actions"><label class="language-label" for="language-picker" data-i18n="Language">Language</label><select id="language-picker" aria-label="Language"><option value="en">English</option><option value="cs">Čeština</option></select><span class="source-pill"><span class="status-dot"></span> <span data-i18n>MES · read only</span></span></div>
+    <div class="header-actions"><label class="language-label" for="language-picker" data-i18n="Language">Language</label><select id="language-picker" aria-label="Language"><option value="cs" selected>Čeština</option><option value="en">English</option></select><span class="source-pill"><span class="status-dot"></span> <span data-i18n>MES · read only</span></span></div>
   </header>
 
   <main class="page">
@@ -20,7 +20,7 @@
       <div>
         <p class="eyebrow" data-i18n>PRODUCTION REPORT</p>
         <h2 id="page-title" data-i18n>Daily production report</h2>
-        <p class="muted" data-i18n>Excel-inspired layout · import your local .xlsm/.xlsx to inspect original sheets; MES remains read-only.</p>
+        <p class="muted" data-i18n>Excel-inspired monthly report · MES remains read-only; manual entries are stored separately.</p>
       </div>
       <div class="period-control">
         <button id="previous-month" class="button-secondary month-step" type="button" aria-label="Previous month">‹</button>
@@ -45,9 +45,6 @@
           <p id="report-caption" class="muted" data-i18n>Loading the current month…</p>
         </div>
         <div class="toolbar-controls">
-          <label class="import-control" for="workbook-file" data-i18n>Excel file</label>
-          <input id="workbook-file" class="file-input" type="file" accept=".xlsx,.xlsm,.xls">
-          <button id="import-workbook" class="button-secondary" type="button" data-i18n>Import workbook</button>
           <button id="export-sheet" class="button-secondary" type="button" disabled data-i18n>Export sheet CSV</button>
           <button id="export-source" class="button-secondary" type="button" disabled data-i18n>Download Excel</button>
           <label for="workplace-search" data-i18n>Find workplace</label>
@@ -69,11 +66,11 @@
           <tbody id="report-rows"><tr><td class="empty-state" colspan="17">Loading the current month…</td></tr></tbody>
         </table>
       </div>
-      <nav id="sheet-tabs" class="sheet-tabs" aria-label="Workbook sheets"><span class="muted">Import an Excel workbook or load MES data.</span></nav>
+      <nav id="sheet-tabs" class="sheet-tabs" aria-label="Workbook sheets"><span class="muted">Load a month of MES data.</span></nav>
       <section id="day-notes-summary" class="day-notes-summary" aria-live="polite" hidden></section>
       <footer class="table-footer">
         <span id="visible-count" data-i18n>0 rows</span>
-        <span>Imported workbook values are read-only in this preview. Uploads stay in app memory and are not committed to Git.</span>
+        <span>Excel export includes all daily sheets, monthly summary, raw MES data, KPI targets, and saved manual entries.</span>
       </footer>
     </section>
 
