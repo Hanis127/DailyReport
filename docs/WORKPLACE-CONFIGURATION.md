@@ -36,6 +36,8 @@ The API/export implementation must use one shared configuration/read model so th
 
 The source material covers May 2015 through December 2026, plus the stated future layout from January 2027 onward. January-April 2015 has no supplied Workplace layout. The missing period 2022-10-01 through 2023-09-30 intentionally reuses the last known layout from 2022-03-01 through 2022-09-30, as explicitly confirmed. The January 2027 layout places all listed Workplace in Division BG.
 
+The latest supplied periods determine the final visibility dates: Press 4 is last present through 2026-03-31, Press 2 remains present through 2026-05-31, and Press 5 remains present through 2026-12-31. The 2026-04 and 2026-06 layouts therefore take precedence over any earlier informal assumption that Press 2 and Press 5 ended in March 2026. The January 2027 BG layout contains 17 Workplace entries.
+
 Names with different punctuation in the source material, such as `Six Point` and `Six-Point`, are retained as separate configured names until their underlying MES `UNIT_NAME` values can be verified. Differences in repeated whitespace and capitalization are normalized for the seed data.
 
 ## Manual SQL administration
