@@ -105,10 +105,10 @@ function tr(value) {
   if(currentLanguage==="cs") {
     if(translations[text]) return translations[text];
     let match;
-    if((match=/^Loaded ([\d,.\s\u00a0\u202f]+) MES records\. Production source is read-only\.$/.exec(text))) return \`Načteno \${match[1]} záznamů MES. Zdroj výroby je pouze pro čtení.\`;
-    if((match=/^Manual entry for 100% Check on (.+) saved in the DailyReport database\.$/.exec(text))) return \`Ruční zadání pro 100% Check dne \${match[1]} bylo uloženo do databáze DailyReport.\`;
-    if((match=/^Showing first ([\d,.\s\u00a0\u202f]+) matching rows of ([\d,.\s\u00a0\u202f]+)\. Use search to narrow the sheet\.$/.exec(text))) return \`Zobrazeno prvních \${match[1]} z \${match[2]} odpovídajících řádků. Pro zúžení výsledků použijte vyhledávání.\`;
-    if((match=/^Exported visible rows from (.+) to CSV\.$/.exec(text))) return \`Viditelné řádky z \${match[1]} byly exportovány do CSV.\`;
+    if((match=/^Loaded ([\d,.\s\u00a0\u202f]+) MES records\. Production source is read-only\.$/.exec(text))) return "Načteno " + match[1] + " záznamů MES. Zdroj výroby je pouze pro čtení.";
+    if((match=/^Manual entry for 100% Check on (.+) saved in the DailyReport database\.$/.exec(text))) return "Ruční zadání pro 100% Check dne " + match[1] + " bylo uloženo do databáze DailyReport.";
+    if((match=/^Showing first ([\d,.\s\u00a0\u202f]+) matching rows of ([\d,.\s\u00a0\u202f]+)\. Use search to narrow the sheet\.$/.exec(text))) return "Zobrazeno prvních " + match[1] + " z " + match[2] + " odpovídajících řádků. Pro zúžení výsledků použijte vyhledávání.";
+    if((match=/^Exported visible rows from (.+) to CSV\.$/.exec(text))) return "Viditelné řádky z " + match[1] + " byly exportovány do CSV.";
     return text;
   }
   for(const [english,czech] of Object.entries(translations)) if(czech===text) return english;
