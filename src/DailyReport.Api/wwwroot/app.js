@@ -104,7 +104,7 @@ const translations = {
   "Workbook sheets": "Listy sešitu",
   "Internal application prototype": "Interní prototyp aplikace"
 };
-let currentLanguage = (()=>{try{return localStorage.getItem("dailyreport-language")==="cs"?"cs":"en";}catch{return "en";}})();
+let currentLanguage = (()=>{try{return localStorage.getItem("dailyreport-language")==="en"?"en":"cs";}catch{return "cs";}})();
 function tr(value) {
   const text=String(value);
   if(currentLanguage==="cs") {
@@ -230,10 +230,20 @@ workbookFile.addEventListener("change", () => {
 });
 importButton.disabled = true;
 exportSheetButton.addEventListener("click", exportCurrentSheetCsv);
-exportSourceButton.addEventListener("click", () => { window.location.href = "/api/workbooks/export-source"; });
+exportSourceButton.addEventListener("click", () => {
+  if (!workbookYear || !workbookMonth) return;
+  window.location.href = `/api/reports/${workbookYear}/${workbookMonth}/export`;
+});
 
 
 function manualEntryKey(date, workplace="100% Check") { return `${date}|${workplace}`; }
+async function loadManualEntriesForMonth(year, month) {
+  const response = await fetch(`/api/manual-entries/month/${year}/${month}`, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(`Manual entries load failed (${response.status}).`);
+  const entries = await response.json();
+  manualEntries.clear();
+  for (const entry of entries) manualEntries.set(manualEntryKey(String(entry.reportDate).slice(0,10)), entry);
+}
 async function loadManualEntryForDate(date) {
   const key=manualEntryKey(date);
   try {
@@ -416,13 +426,12 @@ async function loadReport() {
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("The API returned an unexpected report format.");
     importedWorkbook = null;
-    exportSourceButton.disabled = true;
+    exportSourceButton.disabled = false;
     exportSheetButton.disabled = false;
     reportRows = data;
     await loadCellNotes(workbookYear, workbookMonth);
     selectedSheet = "day:" + dateForDay(1);
-    manualEntries.clear();
-    await loadManualEntryForDate(selectedSheet.slice(4));
+    await loadManualEntriesForMonth(workbookYear, workbookMonth);
     renderSheetTabs();
     updateSummary();
     renderRows();
@@ -535,10 +544,30 @@ function updateSummary() {
 }
 function makeCell(value, className = "") {
   const td = document.createElement("td");
-  td.textContent = value === null || value === undefined || value === "" ? "" : tr(String(value));
+  const rawWorkplace = className.split(/\\s+/).includes("workplace");
+  td.textContent = value === null || value === undefined || value === "" ? "" : rawWorkplace ? String(value) : tr(String(value));
   if (className) td.className = className;
   return td;
 }
+function renderManualEntrySheet(query) {
+  const columns = ["Date", "Workplace", "Target OK pcs", "Shifts", "Produced OK pcs", "Scrap", "Badmark", "Updated by", "Updated at"];
+  const header = document.createElement("tr");
+  for (const label of columns) { const th = document.createElement("th"); th.textContent = label; header.append(th); }
+  rowsHead.append(header);
+  const entries = [...manualEntries.values()]
+    .filter(entry => !query || String(entry.workplace).toLocaleLowerCase().includes(query) || String(entry.updatedBy).toLocaleLowerCase().includes(query))
+    .sort((a,b) => String(a.reportDate).localeCompare(String(b.reportDate)));
+  for (const entry of entries) {
+    const row = document.createElement("tr");
+    const values = [dateLabel(String(entry.reportDate).slice(0,10)), entry.workplace, entry.targetOkPieces, entry.shiftCount, entry.producedPieces, entry.rejects, entry.badmark, entry.updatedBy, new Date(entry.updatedAtUtc).toLocaleString()];
+    values.forEach((value,index) => row.append(makeCell(value, index===1 ? "workplace" : index===0 ? "" : "numeric")));
+    rowsBody.append(row);
+  }
+  if (!entries.length) renderPlaceholder("No manual entries have been saved for this month.");
+  visibleCount.textContent = `${entries.length} ${tr("rows")}`;
+  setHeading("Manual entry sheet", "Manual data entry");
+}
+
 function renderRows() {
   rowsHead.replaceChildren(); rowsBody.replaceChildren();
   document.querySelector("#day-notes-summary").hidden = !selectedSheet?.startsWith("day:");
@@ -551,12 +580,7 @@ function renderRows() {
     renderImportedSheet(selectedSheet.slice("workbook:".length), query);
     return;
   }
-  if (selectedSheet === "manual") {
-    renderPlaceholder("No workbook has been imported. Import your original .xlsm report to inspect the Ruční_zadání sheet.");
-    visibleCount.textContent = tr("Manual entry");
-    setHeading("Ruční zadání", "Import the original Excel workbook to inspect this sheet");
-    return;
-  }
+  if (selectedSheet === "manual") { renderManualEntrySheet(query); return; }
   if (selectedSheet === "targets") { renderTargetRows(query); return; }
 
   let columns;
@@ -581,7 +605,7 @@ function renderRows() {
 
   const header = document.createElement("tr");
   for (const [label, key] of columns) {
-    const th = document.createElement("th"); th.textContent = tr(label);
+    const th = document.createElement("th"); th.textContent = label;
     if (key !== "workplace" && key !== "unitName" && key !== "planDate") th.className = "numeric";
     header.append(th);
   }
