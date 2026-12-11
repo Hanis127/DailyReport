@@ -88,7 +88,25 @@ const translations = {
   "rows": "řádků",
   "target lines": "cílových linek",
   "Součet": "Součet",
-  "Ruční zápis dat": "Ruční zápis dat"
+  "Ruční zápis dat": "Ruční zápis dat",
+  "Manual entry": "Ruční zadání",
+  "Manual_entry": "Ruční_zadání",
+  "Monthly": "Měsíční",
+  "new_targets": "nové_targety",
+  "Není naplánována směna v MES": "V MES není naplánována směna",
+  "Ruční zadání": "Ruční zadání",
+  "Language": "Jazyk",
+  "Summary": "Souhrn",
+  "Poznámky k tomuto dni": "Poznámky k tomuto dni",
+  "Add cell note": "Přidat poznámku k buňce",
+  "Open cell note": "Otevřít poznámku k buňce",
+  "Saving…": "Ukládání…",
+  "Deleting…": "Mazání…",
+  "Enter non-negative numeric values in all fields.": "Ve všech polích zadejte nezáporné číselné hodnoty.",
+  "Shift count cannot exceed 31.": "Počet směn nemůže být vyšší než 31.",
+  "Saving to the DailyReport application database…": "Ukládání do aplikační databáze DailyReport…",
+  "No notes have been saved for this day yet.": "Pro tento den zatím nejsou uložené žádné poznámky.",
+  "Poznámky k tomuto dni": "Poznámky k tomuto dni"
 };
 let currentLanguage = (()=>{try{return localStorage.getItem("dailyreport-language")==="cs"?"cs":"en";}catch{return "en";}})();
 function tr(value) { if(currentLanguage==="cs") return translations[value] ?? value; for(const [english,czech] of Object.entries(translations)) if(czech===value) return english; return value; }
