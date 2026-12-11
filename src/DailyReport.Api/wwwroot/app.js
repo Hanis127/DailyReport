@@ -424,6 +424,7 @@ async function loadReport() {
   } catch (error) {
     reportRows = [];
     selectedSheet = null;
+    exportSourceButton.disabled = true;
     renderSheetTabs();
     updateSummary();
     renderRows();
