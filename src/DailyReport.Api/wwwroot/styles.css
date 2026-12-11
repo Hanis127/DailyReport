@@ -344,4 +344,5 @@ td.cell-note-enabled:hover .cell-note-marker, td.cell-note-enabled:focus-within 
 
 /* BG Press 1 is always classified as MES-connected / FieldClient manual entry, including monthly rows with no MES figures. */
 #report-table tbody tr.monthly-row-fieldclient td { background: #c6e4f5 !important; }
-#report-table tbody tr.monthly-row-fieldclient td:first-child { background: #c6e4f5 !important; }
+#report-table tbody tr.monthly-row-fieldclient td:first-child { background: #fce4d6 !important; color: #70401e !important; }
+#report-table tbody tr.row-fieldclient td:first-child { background: #fce4d6 !important; color: #70401e !important; }
