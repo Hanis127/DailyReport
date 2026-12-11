@@ -206,6 +206,8 @@ const dataColumns = [
   ["Net A", "netA"], ["R", "r"], ["Q", "q"], ["Gross OEE", "grossOee"], ["Net OEE", "netOee"]
 ];
 
+const MIN_REPORT_MONTH = "2015-05";
+monthInput.min = MIN_REPORT_MONTH;
 const now = new Date();
 monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 document.querySelector("#language-picker").addEventListener("change",event=>setLanguage(event.target.value));
@@ -396,7 +398,9 @@ function shiftMonth(delta) {
   if (!/^\d{4}-\d{2}$/.test(monthInput.value)) return;
   const [year, month] = monthInput.value.split("-").map(Number);
   const next = new Date(year, month - 1 + delta, 1);
-  monthInput.value = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
+  const nextValue = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
+  if (nextValue < MIN_REPORT_MONTH) return;
+  monthInput.value = nextValue;
   loadReport();
 }
 async function loadReport() {
