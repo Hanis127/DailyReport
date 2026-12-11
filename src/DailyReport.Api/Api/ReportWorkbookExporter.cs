@@ -439,78 +439,66 @@ public static class ReportWorkbookExporter
     {
         var lastColumn = Math.Max(columns, 3);
 
-        void WriteSectionTitle(int row, string title)
-        {
-            var titleRange = sheet.Range(row, 1, row, lastColumn);
-            titleRange.Merge();
-            titleRange.FirstCell().Value = title;
-            titleRange.Style.Font.Bold = true;
-            titleRange.Style.Font.FontColor = XLColor.White;
-            titleRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#1F4E78");
-            titleRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            titleRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
-            sheet.Row(row).Height = 23;
-        }
+        var title = sheet.Range(startRow, 1, startRow, lastColumn);
+        title.Merge();
+        title.FirstCell().Value = "LEGEND";
+        title.Style.Font.Bold = true;
+        title.Style.Font.FontColor = XLColor.White;
+        title.Style.Fill.BackgroundColor = XLColor.FromHtml("#1F4E78");
+        title.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        sheet.Row(startRow).Height = 23;
 
-        void WriteTableHeader(int row, string first, string second, string third)
-        {
-            sheet.Cell(row, 1).Value = first;
-            sheet.Cell(row, 2).Value = second;
-            var meaningHeader = sheet.Range(row, 3, row, lastColumn);
-            meaningHeader.Merge();
-            meaningHeader.FirstCell().Value = third;
-            var header = sheet.Range(row, 1, row, lastColumn);
-            header.Style.Font.Bold = true;
-            header.Style.Font.FontColor = XLColor.White;
-            header.Style.Fill.BackgroundColor = XLColor.FromHtml("#5B6573");
-            header.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            header.Style.Alignment.WrapText = true;
-            sheet.Row(row).Height = 22;
-        }
+        var headerRow = startRow + 1;
+        sheet.Cell(headerRow, 1).Value = "Metric / Status";
+        sheet.Cell(headerRow, 2).Value = "Threshold / Color";
+        var meaningHeader = sheet.Range(headerRow, 3, headerRow, lastColumn);
+        meaningHeader.Merge();
+        meaningHeader.FirstCell().Value = "Meaning";
+        var header = sheet.Range(headerRow, 1, headerRow, lastColumn);
+        header.Style.Font.Bold = true;
+        header.Style.Font.FontColor = XLColor.White;
+        header.Style.Fill.BackgroundColor = XLColor.FromHtml("#5B6573");
+        header.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        header.Style.Alignment.WrapText = true;
+        sheet.Row(headerRow).Height = 24;
 
-        void WriteMeaning(int row, string text)
+        var row = headerRow + 1;
+
+        void WriteMeaning(int targetRow, string text)
         {
-            var meaning = sheet.Range(row, 3, row, lastColumn);
+            var meaning = sheet.Range(targetRow, 3, targetRow, lastColumn);
             meaning.Merge();
             meaning.FirstCell().Value = text;
             meaning.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
             meaning.Style.Alignment.WrapText = true;
         }
 
-        void FormatLegendRow(int row)
+        void FormatRow(int targetRow)
         {
-            var range = sheet.Range(row, 1, row, lastColumn);
+            var range = sheet.Range(targetRow, 1, targetRow, lastColumn);
+            range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
             range.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
             range.Style.Border.BottomBorderColor = XLColor.FromHtml("#D9D9D9");
-            range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            sheet.Cell(row, 1).Style.Alignment.WrapText = true;
-            sheet.Row(row).Height = 40;
+            sheet.Row(targetRow).Height = 36;
         }
 
-        WriteSectionTitle(startRow, "LEGEND");
-        var row = startRow + 1;
-        WriteTableHeader(row++, "Status", "Color", "Meaning");
-
-        var statuses = new (string Label, string Meaning, string Color)[]
+        // Status explanations and KPI thresholds share one consistent table.
+        var statuses = new (string Label, string Color, string Meaning, string Fill)[]
         {
-            ("MES not connected – manual entry in the table", "Manual values are entered directly in DailyReport.", "#ead7ef"),
-            ("MES connected – manual entry in FieldClient", "Production values are entered in FieldClient.", "#c6e4f5"),
-            ("No shift scheduled in MES", "No shift is planned for this workplace on this date.", "#d9d9d9"),
-            ("Line total / Workplace highlighted in orange", "Daily total row and highlighted Workplace cells.", "#fce4d6")
+            ("MES not connected – manual entry in the table", "Manual entry", "Manual values are entered directly in DailyReport.", "#ead7ef"),
+            ("MES connected – manual entry in FieldClient", "FieldClient", "Production values are entered in FieldClient.", "#c6e4f5"),
+            ("No shift scheduled in MES", "No shift", "No shift is planned for this workplace on this date.", "#d9d9d9"),
+            ("Line total / Workplace highlighted in orange", "Highlight", "Daily total row and highlighted Workplace cells.", "#fce4d6")
         };
 
         foreach (var item in statuses)
         {
             sheet.Cell(row, 1).Value = item.Label;
-            sheet.Cell(row, 2).Value = "";
-            sheet.Cell(row, 2).Style.Fill.BackgroundColor = XLColor.FromHtml(item.Color);
+            sheet.Cell(row, 2).Value = item.Color;
+            sheet.Cell(row, 2).Style.Fill.BackgroundColor = XLColor.FromHtml(item.Fill);
             WriteMeaning(row, item.Meaning);
-            FormatLegendRow(row++);
+            FormatRow(row++);
         }
-
-        row++;
-        WriteSectionTitle(row++, "KPI THRESHOLDS");
-        WriteTableHeader(row++, "Metric", "Threshold", "Meaning");
 
         var thresholds = new (string Metric, string Label, string Meaning, string Color)[]
         {
@@ -533,7 +521,7 @@ public static class ReportWorkbookExporter
             sheet.Cell(row, 2).Style.Font.Bold = true;
             sheet.Cell(row, 2).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
             WriteMeaning(row, item.Meaning);
-            FormatLegendRow(row++);
+            FormatRow(row++);
         }
 
         var explanation = sheet.Range(row, 1, row, lastColumn);
@@ -544,7 +532,6 @@ public static class ReportWorkbookExporter
         explanation.Style.Alignment.WrapText = true;
         explanation.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         sheet.Row(row).Height = 28;
-
     }
 
     private static void WriteHeader(IXLWorksheet sheet, IReadOnlyList<string> headers, int row = 1)
