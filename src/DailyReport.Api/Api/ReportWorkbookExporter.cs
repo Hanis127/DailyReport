@@ -218,8 +218,9 @@ public static class ReportWorkbookExporter
                 output + scrap > 0 ? scrap / (output + scrap) : null,
                 manual.Sum(entry => entry.Badmark ?? 0m), null
             ]);
+            rowIndex++;
         }
-        FormatBody(sheet, rowIndex, MonthlyHeaders.Length);
+        FormatBody(sheet, rowIndex - 1, MonthlyHeaders.Length);
         sheet.Column(7).Style.NumberFormat.Format = "0.0%";
         sheet.Column(1).Width = 28;
         sheet.SheetView.FreezeRows(1);
