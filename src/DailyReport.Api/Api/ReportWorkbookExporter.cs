@@ -461,9 +461,6 @@ public static class ReportWorkbookExporter
             cell.Style.Alignment.WrapText = true;
         }
 
-        if (lastColumn > 5)
-            sheet.Range(firstRow, 5, firstRow, lastColumn).Merge();
-
         var kpiRows = new (string Metric, string Green, string Blue, string Red, string Meaning)[]
         {
             ("Difference OK", ">= 100%", "> 80%", "< 80%", "Share of target achieved."),
