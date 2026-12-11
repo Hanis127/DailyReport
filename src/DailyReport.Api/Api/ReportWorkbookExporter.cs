@@ -141,11 +141,14 @@ public static class ReportWorkbookExporter
         if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
             sheet.TabColor = XLColor.FromHtml("#2874bd");
 
-        WriteHeader(sheet, DailyHeaders);
+        sheet.Cell(1, 1).Value = date.ToDateTime(TimeOnly.MinValue);
+        sheet.Cell(1, 1).Style.DateFormat.Format = "dd.mm.yyyy";
+        sheet.Cell(1, 1).Style.Font.Bold = true;
+        WriteHeader(sheet, DailyHeaders, 2);
         var dayRows = mesRows.Where(row => row.PlanDate == date)
             .GroupBy(row => row.UnitName, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-        var rowIndex = 2;
+        var rowIndex = 3;
         decimal targetTotal = 0m;
         decimal outputTotal = 0m;
 
@@ -182,14 +185,15 @@ public static class ReportWorkbookExporter
         }
 
         WriteValues(sheet, rowIndex, ["Total", targetTotal, null, null, outputTotal]);
-        sheet.Row(rowIndex).Style.Font.Bold = true;
-        sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#e9eef5");
+        var totalRow = sheet.Range(rowIndex, 1, rowIndex, DailyHeaders.Length);
+        totalRow.Style.Font.Bold = true;
+        totalRow.Style.Fill.BackgroundColor = XLColor.FromHtml("#e9eef5");
         sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
-        sheet.Row(rowIndex).Style.Border.TopBorder = XLBorderStyleValues.Medium;
         rowIndex++;
 
-        FormatBody(sheet, rowIndex - 1, DailyHeaders.Length);
-        ApplyDailyTableBorders(sheet, rowIndex - 1);
+        FormatBody(sheet, rowIndex - 1, DailyHeaders.Length, startRow: 2);
+        ApplyDailyTableBorders(sheet, rowIndex - 1, totalRow.RowNumber());
+        sheet.Range(1, 1, 1, DailyHeaders.Length).Style.Border.BottomBorder = XLBorderStyleValues.Medium;
         // Difference OK and Scrap % intentionally keep one decimal place.
         sheet.Column(6).Style.NumberFormat.Format = "0.0%";
         sheet.Column(8).Style.NumberFormat.Format = "0.0%";
@@ -199,7 +203,7 @@ public static class ReportWorkbookExporter
             sheet.Column(column).Style.NumberFormat.Format = "0.00%";
         ApplyDailyColumnWidths(sheet);
         WriteLegend(sheet, rowIndex + 1, DailyHeaders.Length);
-        sheet.SheetView.FreezeRows(1);
+        sheet.SheetView.FreezeRows(2);
     }
 
     private static void WriteMonthlySheet(IXLWorksheet sheet,
@@ -339,7 +343,7 @@ public static class ReportWorkbookExporter
             if (workplaceIndex < 0)
                 continue;
 
-            AddCellComment(sheet.Cell(workplaceIndex + 2, column), note);
+            AddCellComment(sheet.Cell(workplaceIndex + 3, column), note);
         }
     }
 
@@ -385,12 +389,13 @@ public static class ReportWorkbookExporter
         var isManual = workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase);
         var noMesShift = mes is null && !isManual;
 
+        var dailyRow = sheet.Range(rowIndex, 1, rowIndex, DailyHeaders.Length);
         if (isManual)
-            row.Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
+            dailyRow.Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
         else if (noMesShift)
-            row.Style.Fill.BackgroundColor = XLColor.FromHtml("#d9d9d9");
+            dailyRow.Style.Fill.BackgroundColor = XLColor.FromHtml("#d9d9d9");
         else if (workplace.Equals("BG Press 1", StringComparison.OrdinalIgnoreCase))
-            row.Style.Fill.BackgroundColor = XLColor.FromHtml("#c6e4f5");
+            dailyRow.Style.Fill.BackgroundColor = XLColor.FromHtml("#c6e4f5");
 
         if (noMesShift)
             return;
@@ -467,17 +472,17 @@ public static class ReportWorkbookExporter
         }
     }
 
-    private static void WriteHeader(IXLWorksheet sheet, IReadOnlyList<string> headers)
+    private static void WriteHeader(IXLWorksheet sheet, IReadOnlyList<string> headers, int row = 1)
     {
         for (var column = 0; column < headers.Count; column++)
-            sheet.Cell(1, column + 1).Value = headers[column];
-        var header = sheet.Range(1, 1, 1, headers.Count);
+            sheet.Cell(row, column + 1).Value = headers[column];
+        var header = sheet.Range(row, 1, row, headers.Count);
         header.Style.Font.Bold = true;
         header.Style.Font.FontColor = XLColor.White;
         header.Style.Fill.BackgroundColor = XLColor.FromHtml("#1F4E78");
         header.Style.Alignment.WrapText = true;
         header.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        sheet.Row(1).Height = 32;
+        sheet.Row(row).Height = 32;
         sheet.ShowGridLines = false;
     }
 
@@ -501,18 +506,36 @@ public static class ReportWorkbookExporter
         }
     }
 
-    private static void ApplyDailyTableBorders(IXLWorksheet sheet, int lastRow)
+    private static void ApplyDailyTableBorders(IXLWorksheet sheet, int lastRow, int totalRow)
     {
-        if (lastRow < 1) return;
+        if (lastRow < 2) return;
 
-        var table = sheet.Range(1, 1, lastRow, DailyHeaders.Length);
+        var table = sheet.Range(2, 1, lastRow, DailyHeaders.Length);
         table.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
         table.Style.Border.InsideBorderColor = XLColor.FromHtml("#D9D9D9");
 
-        // A strong right edge visually separates Workplace from the numeric columns.
-        var workplaceColumn = sheet.Range(1, 1, lastRow, 1);
+        // Workplace is framed from the header row down, never around the date cell.
+        var workplaceColumn = sheet.Range(2, 1, lastRow, 1);
+        workplaceColumn.Style.Border.LeftBorder = XLBorderStyleValues.Medium;
         workplaceColumn.Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        workplaceColumn.Style.Border.LeftBorderColor = XLColor.Black;
         workplaceColumn.Style.Border.RightBorderColor = XLColor.Black;
+
+        // The fixed table ends at Q; keep a strong right edge from the date row to Total.
+        var lastColumn = sheet.Range(1, DailyHeaders.Length, totalRow, DailyHeaders.Length);
+        lastColumn.Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        lastColumn.Style.Border.RightBorderColor = XLColor.Black;
+
+        // Total is a complete, four-sided strong frame.
+        var total = sheet.Range(totalRow, 1, totalRow, DailyHeaders.Length);
+        total.Style.Border.TopBorder = XLBorderStyleValues.Medium;
+        total.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
+        total.Style.Border.LeftBorder = XLBorderStyleValues.Medium;
+        total.Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        total.Style.Border.TopBorderColor = XLColor.Black;
+        total.Style.Border.BottomBorderColor = XLColor.Black;
+        total.Style.Border.LeftBorderColor = XLColor.Black;
+        total.Style.Border.RightBorderColor = XLColor.Black;
     }
 
     private static void ApplyDailyColumnWidths(IXLWorksheet sheet)
@@ -521,10 +544,10 @@ public static class ReportWorkbookExporter
             sheet.Column(column).Width = DailyColumnWidths[column - 1];
     }
 
-    private static void FormatBody(IXLWorksheet sheet, int lastRow, int columns)
+    private static void FormatBody(IXLWorksheet sheet, int lastRow, int columns, int startRow = 1)
     {
-        if (lastRow < 2) return;
-        var range = sheet.Range(1, 1, lastRow, columns);
+        if (lastRow < startRow) return;
+        var range = sheet.Range(startRow, 1, lastRow, columns);
         range.Style.Border.BottomBorder = XLBorderStyleValues.Hair;
         sheet.Columns(1, columns).AdjustToContents(10, 36);
     }
