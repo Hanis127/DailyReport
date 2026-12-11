@@ -25,6 +25,12 @@ public static class ReportWorkbookExporter
         "Target Gross A", "Gross A"
     ];
 
+    private static readonly double[] DailyColumnWidths =
+    [
+        24.86, 11.29, 4.14, 51.43, 10.14, 10.71, 7.71, 8.29, 11.14,
+        11.14, 11.14, 11.14, 11.14, 11.14, 8.43, 8.43, 9.71
+    ];
+
     private static readonly string[] MonthlyHeaders =
     [
         "Workplace", "Target OK pcs", "Sh.", "MES OK pcs.", "Difference OK",
@@ -190,8 +196,7 @@ public static class ReportWorkbookExporter
         // Target/Gross OEE, Q, R and A use two decimal places.
         for (var column = 10; column <= 17; column++)
             sheet.Column(column).Style.NumberFormat.Format = "0.00%";
-        sheet.Column(1).Width = 28;
-        sheet.Column(4).Width = 28;
+        ApplyDailyColumnWidths(sheet);
         WriteLegend(sheet, rowIndex + 1, DailyHeaders.Length);
         sheet.SheetView.FreezeRows(1);
     }
@@ -495,12 +500,17 @@ public static class ReportWorkbookExporter
         }
     }
 
+    private static void ApplyDailyColumnWidths(IXLWorksheet sheet)
+    {
+        for (var column = 1; column <= DailyColumnWidths.Length; column++)
+            sheet.Column(column).Width = DailyColumnWidths[column - 1];
+    }
+
     private static void FormatBody(IXLWorksheet sheet, int lastRow, int columns)
     {
         if (lastRow < 2) return;
         var range = sheet.Range(1, 1, lastRow, columns);
         range.Style.Border.BottomBorder = XLBorderStyleValues.Hair;
-        range.SetAutoFilter();
         sheet.Columns(1, columns).AdjustToContents(10, 36);
     }
 }
