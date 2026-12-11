@@ -470,6 +470,35 @@ public static class ReportWorkbookExporter
             sheet.Row(row).Height = 22;
             row++;
         }
+
+        // KPI threshold legend: Difference OK, Scrap %, and Gross OEE attainment.
+        var thresholds = new (string Label, string Color)[]
+        {
+            (">= 100%", "#92d050"), ("<= 1.5%", "#92d050"), ("> 1", "#92d050"),
+            ("> 80%", "#00b0f0"), ("<= 2.5%", "#00b0f0"), ("0.9 - 1", "#00b0f0"),
+            ("< 80%", "#f4cccc"), ("> 2.5%", "#f4cccc"), ("< 0.9", "#f4cccc")
+        };
+
+        var thresholdStart = row;
+        for (var index = 0; index < thresholds.Length; index++)
+        {
+            var thresholdRow = thresholdStart + index / 3;
+            var group = index % 3;
+            var column = group switch { 0 => 1, 1 => 3, _ => 6 };
+            var cell = sheet.Cell(thresholdRow, column);
+            cell.Value = thresholds[index].Label;
+            cell.Style.Fill.BackgroundColor = XLColor.FromHtml(thresholds[index].Color);
+            cell.Style.Font.Bold = true;
+            cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        }
+
+        var explanation = sheet.Range(thresholdStart + 3, 6, thresholdStart + 3, lastColumn);
+        explanation.Merge();
+        explanation.FirstCell().Value = "Indicates the level of achievement against the Gross OEE target.";
+        explanation.Style.Alignment.WrapText = true;
+        sheet.Row(thresholdStart + 3).Height = 30;
+        sheet.Range(thresholdStart, 1, thresholdStart + 3, lastColumn)
+            .Style.Border.BottomBorder = XLBorderStyleValues.Hair;
     }
 
     private static void WriteHeader(IXLWorksheet sheet, IReadOnlyList<string> headers, int row = 1)
@@ -528,6 +557,8 @@ public static class ReportWorkbookExporter
 
         // Total is a complete, four-sided strong frame.
         var total = sheet.Range(totalRow, 1, totalRow, DailyHeaders.Length);
+        // Keep only the outer frame; remove the vertical separators inside Total.
+        total.Style.Border.InsideBorder = XLBorderStyleValues.None;
         total.Style.Border.TopBorder = XLBorderStyleValues.Medium;
         total.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
         total.Style.Border.LeftBorder = XLBorderStyleValues.Medium;
