@@ -550,7 +550,7 @@ function renderRows() {
     } else if (selectedSheet === "monthly") {
       if (row.manualEntry) tableRow.classList.add("monthly-row-manual");
       if (row.workplace === "BG Press 1") tableRow.classList.add("monthly-row-fieldclient");
-      if (row.noMesShift) tableRow.classList.add("monthly-row-no-mes");
+      else if (row.noMesShift) tableRow.classList.add("monthly-row-no-mes");
     }
     for (const [, key] of columns) {
       const value = row[key];
