@@ -451,7 +451,7 @@ function renderSheetTabs() {
     const weekend = dateObject.getDay() === 0 || dateObject.getDay() === 6;
     addSheetTab(date, dateLabel(date), "day:" + date, weekend ? "weekend" : "");
   }
-  addSheetTab("Měsíční", "Měsíční", "monthly", "special");
+  addSheetTab("Měsíční", "Měsíční", "monthly", "special monthly-tab");
   addSheetTab("Ruční_zadání", "Ruční zadání", "manual", "special");
   addSheetTab("Data", "Data", "data", "special");
   addSheetTab("nové_targety", "nové targety", "targets", "special");
@@ -500,6 +500,7 @@ function renderManualEntrySheet(query) {
 
 function renderRows() {
   rowsHead.replaceChildren(); rowsBody.replaceChildren();
+  document.querySelector("#report-table").classList.toggle("monthly-table", selectedSheet === "monthly");
   document.querySelector("#day-notes-summary").hidden = !selectedSheet?.startsWith("day:");
   const query = workplaceSearch.value.trim().toLocaleLowerCase();
   exportSheetButton.disabled = !selectedSheet;
@@ -542,6 +543,9 @@ function renderRows() {
       if (row.workplace === "100% Check") tableRow.classList.add("row-manual-mes");
       else if (row.noMesShift) tableRow.classList.add("row-no-mes");
       else if (row.workplace === "BG Press 1") tableRow.classList.add("row-fieldclient");
+    } else if (selectedSheet === "monthly") {
+      if (row.manualEntry) tableRow.classList.add("monthly-row-manual");
+      if (row.noMesShift) tableRow.classList.add("monthly-row-no-mes");
     }
     for (const [, key] of columns) {
       const value = row[key];
@@ -550,7 +554,7 @@ function renderRows() {
         : ["target", "difference", "targetOee", "targetQ", "targetR", "targetA"].includes(key)
           ? (key === "target" ? formatNumber(value) : formatPercent(value, key === "difference" ? 1 : 2))
         : ["shifts", "output", "scrap", "badmark", "shiftsTarget", "shiftsCount", "totalOutput", "totalRejected", "totalBadmark"].includes(key)
-          ? formatNumber(value, key.toLowerCase().includes("shift") ? 1 : 0)
+          ? (selectedSheet === "monthly" && key === "output" && typeof value === "string" ? value : formatNumber(value, key.toLowerCase().includes("shift") ? 1 : 0))
           : key === "planDate" ? dateLabel(dateKey(value)) : value;
       const cell = makeCell(formatted, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric");
       if (selectedSheet.startsWith("day:")) {
@@ -560,6 +564,17 @@ function renderRows() {
           const edit=document.createElement("button"); edit.type="button"; edit.className="manual-entry-edit"; edit.textContent=tr("Enter values"); edit.title="Edit manual production data";
           edit.addEventListener("click",event=>{event.stopPropagation();openManualEntry(selectedSheet.slice(4),manualEntries.get(manualEntryKey(selectedSheet.slice(4))));});
           cell.append(edit);
+        }
+      } else if (selectedSheet === "monthly") {
+        if (key === "workplace") cell.classList.add("cf-workplace-orange");
+        if (key === "output" && row.noMesShift) cell.classList.add("cf-grey");
+        if (key === "difference" && value !== null) {
+          const ratio = Math.abs(value);
+          cell.classList.add(ratio < 0.8 ? "cf-red" : ratio >= 1 ? "cf-green" : "cf-blue");
+        }
+        if (key === "scrapPercent" && value !== null) {
+          const ratio = Math.abs(value);
+          cell.classList.add(ratio > 0.025 ? "cf-red" : ratio <= 0.015 ? "cf-green" : "cf-blue");
         }
       }
       if (noteFields[key] && (selectedSheet.startsWith("day:") || selectedSheet === "monthly")) {
@@ -581,6 +596,23 @@ function renderRows() {
       else if (key === "target") value = formatNumber(sum(displayRows, "target"));
       else if (key === "output") value = formatNumber(sum(displayRows, "output"));
       totalRow.append(makeCell(value, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric"));
+    }
+    rowsBody.append(totalRow);
+  }
+  if (selectedSheet === "monthly" && displayRows.length) {
+    const totalRow = document.createElement("tr");
+    totalRow.className = "report-total-row monthly-total-row";
+    for (const [, key] of columns) {
+      let value = "";
+      if (key === "workplace") value = "Total";
+      else if (key === "output") value = formatNumber(sum(displayRows.filter(row => !row.noMesShift), "output"));
+      else if (key === "scrap") value = formatNumber(sum(displayRows, "scrap"));
+      else if (key === "badmark") value = formatNumber(sum(displayRows, "badmark"));
+      else if (key === "yield") value = formatNumber(sum(displayRows, "badmark"));
+      const cell = makeCell(value, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric");
+      if (key === "workplace") cell.classList.add("cf-workplace-orange");
+      if (key === "yield") cell.classList.add("cf-green");
+      totalRow.append(cell);
     }
     rowsBody.append(totalRow);
   }
@@ -686,13 +718,43 @@ function getMonthlyRows() {
   const groups = new Map();
   for (const row of reportRows) {
     const workplace = String(row.unitName ?? "Unknown");
-    if (!groups.has(workplace)) groups.set(workplace, []);
-    groups.get(workplace).push(row);
+    if (!groups.has(workplace.toLocaleLowerCase())) groups.set(workplace.toLocaleLowerCase(), []);
+    groups.get(workplace.toLocaleLowerCase()).push(row);
   }
-  return [...groups.entries()].map(([workplace, rows]) => {
-    const output = sum(rows, "totalOutput"), scrap = sum(rows, "totalRejected");
-    return { workplace, shifts: sum(rows, "shiftsCount"), output, scrap, badmark: sum(rows, "totalBadmark"),
-      scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null, yield: null };
-  });
+
+  const rows = [];
+  for (const workplace of visibleWorkplaceNames) {
+    if (workplace === "100% Check") {
+      const entries = [...manualEntries.values()].filter(entry => entry.workplace === workplace);
+      if (!entries.length) continue;
+      const target = entries.reduce((total, entry) => total + (numberValue(entry.targetOkPieces) ?? 0), 0);
+      const shifts = entries.reduce((total, entry) => total + (numberValue(entry.shiftCount) ?? 0), 0);
+      const output = entries.reduce((total, entry) => total + (numberValue(entry.producedPieces) ?? 0), 0);
+      const scrap = entries.reduce((total, entry) => total + (numberValue(entry.rejects) ?? 0), 0);
+      const badmark = entries.reduce((total, entry) => total + (numberValue(entry.badmark) ?? 0), 0);
+      rows.push({ workplace, target, shifts, output, difference: target > 0 ? output / target : null,
+        scrap, scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null, badmark, yield: null,
+        manualEntry: true, noMesShift: false });
+      continue;
+    }
+
+    const sourceRows = groups.get(workplace.toLocaleLowerCase()) ?? [];
+    if (!sourceRows.length) {
+      rows.push({ workplace, target: null, shifts: null, output: "Není naplánována směna v MES",
+        difference: null, scrap: null, scrapPercent: null, badmark: null, yield: null,
+        manualEntry: false, noMesShift: true });
+      continue;
+    }
+
+    const target = sum(sourceRows, "shiftsTarget");
+    const shifts = sum(sourceRows, "shiftsCount");
+    const scrap = sum(sourceRows, "totalRejected");
+    const output = sum(sourceRows, "totalOutput") - scrap;
+    const badmark = sum(sourceRows, "totalBadmark");
+    rows.push({ workplace, target, shifts, output, difference: target > 0 ? output / target : null,
+      scrap, scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null, badmark, yield: null,
+      manualEntry: false, noMesShift: false });
+  }
+  return rows;
 }
 loadReport();

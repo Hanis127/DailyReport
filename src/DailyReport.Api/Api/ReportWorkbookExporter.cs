@@ -209,48 +209,123 @@ public static class ReportWorkbookExporter
     private static void WriteMonthlySheet(IXLWorksheet sheet,
         IReadOnlyList<MesDailyReportRow> mesRows, IReadOnlyList<ManualEntry> manualEntries)
     {
+        sheet.TabColor = XLColor.FromHtml("#ed7d31");
         WriteHeader(sheet, MonthlyHeaders);
-        var rowIndex = 2;
-        foreach (var group in mesRows.Where(row => Workplaces.Contains(row.UnitName, StringComparer.OrdinalIgnoreCase))
-                     .GroupBy(row => row.UnitName, StringComparer.OrdinalIgnoreCase)
-                     .OrderBy(group => Array.IndexOf(Workplaces, group.Key) < 0 ? 999 : Array.IndexOf(Workplaces, group.Key)))
-        {
-            var output = group.Sum(row => row.TotalOutput ?? 0m);
-            var scrap = group.Sum(row => row.TotalRejected ?? 0m);
-            var currentRow = rowIndex++;
-            WriteValues(sheet, currentRow, [
-                group.Key, null, group.Sum(row => row.ShiftsCount ?? 0m), output,
-                null, scrap, output + scrap > 0 ? scrap / (output + scrap) : null,
-                group.Sum(row => row.TotalBadmark ?? 0m), null
-            ]);
-            if (group.Key.Equals("BG Press 1", StringComparison.OrdinalIgnoreCase))
-            {
-                sheet.Row(currentRow).Style.Fill.BackgroundColor = XLColor.FromHtml("#c6e4f5");
-                sheet.Cell(currentRow, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
-            }
-        }
 
-        var manual = manualEntries.Where(entry => entry.Workplace == "100% Check").ToArray();
-        if (manual.Length > 0)
+        var groupedRows = mesRows
+            .Where(row => Workplaces.Contains(row.UnitName, StringComparer.OrdinalIgnoreCase))
+            .GroupBy(row => row.UnitName, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
+        var manual = manualEntries
+            .Where(entry => entry.Workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        var rowIndex = 2;
+        decimal totalOutput = 0m;
+        decimal totalScrap = 0m;
+        decimal totalBadmark = 0m;
+
+        foreach (var workplace in Workplaces)
         {
-            var output = manual.Sum(entry => entry.ProducedPieces ?? 0m);
-            var scrap = manual.Sum(entry => entry.Rejects ?? 0m);
+            if (workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase))
+            {
+                if (manual.Length == 0)
+                    continue;
+
+                var target = manual.Sum(entry => entry.TargetOkPieces ?? 0m);
+                var shifts = manual.Sum(entry => entry.ShiftCount ?? 0m);
+                var output = manual.Sum(entry => entry.ProducedPieces ?? 0m);
+                var scrap = manual.Sum(entry => entry.Rejects ?? 0m);
+                var badmark = manual.Sum(entry => entry.Badmark ?? 0m);
+                var difference = target > 0 ? output / target : 0m;
+                var scrapPercent = output + scrap > 0 ? scrap / (output + scrap) : 0m;
+                WriteValues(sheet, rowIndex, [
+                    workplace, target, shifts, output, difference,
+                    scrap, scrapPercent, badmark, null
+                ]);
+                ApplyMonthlyThresholdFills(sheet, rowIndex, difference, scrapPercent);
+                sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
+                sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+                totalOutput += output;
+                totalScrap += scrap;
+                totalBadmark += badmark;
+                rowIndex++;
+                continue;
+            }
+
+            if (!groupedRows.TryGetValue(workplace, out var rows) || rows.Length == 0)
+            {
+                WriteValues(sheet, rowIndex, [
+                    workplace, null, null, "Není naplánována směna v MES", null, null, null, null, null
+                ]);
+                sheet.Cell(rowIndex, 4).Style.Fill.BackgroundColor = XLColor.FromHtml("#d9d9d9");
+                sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+                rowIndex++;
+                continue;
+            }
+
+            var targetPcs = rows.Sum(row => row.ShiftsTarget ?? 0m);
+            var shiftsCount = rows.Sum(row => row.ShiftsCount ?? 0m);
+            var scrapPcs = rows.Sum(row => row.TotalRejected ?? 0m);
+            var okPcs = rows.Sum(row => row.TotalOutput ?? 0m) - scrapPcs;
+            var badmarkPcs = rows.Sum(row => row.TotalBadmark ?? 0m);
+            var differenceRatio = targetPcs > 0 ? okPcs / targetPcs : 0m;
+            var scrapRatio = okPcs + scrapPcs > 0 ? scrapPcs / (okPcs + scrapPcs) : 0m;
             WriteValues(sheet, rowIndex, [
-                "100% Check", manual.Sum(entry => entry.TargetOkPieces ?? 0m),
-                manual.Sum(entry => entry.ShiftCount ?? 0m), output, null, scrap,
-                output + scrap > 0 ? scrap / (output + scrap) : null,
-                manual.Sum(entry => entry.Badmark ?? 0m), null
+                workplace, targetPcs, shiftsCount, okPcs,
+                differenceRatio, scrapPcs, scrapRatio, badmarkPcs, null
             ]);
-            sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
+            ApplyMonthlyThresholdFills(sheet, rowIndex, differenceRatio, scrapRatio);
             sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+            totalOutput += okPcs;
+            totalScrap += scrapPcs;
+            totalBadmark += badmarkPcs;
             rowIndex++;
         }
-        FormatBody(sheet, rowIndex - 1, MonthlyHeaders.Length);
+
+        // The monthly total intentionally contains only the requested production totals.
+        WriteValues(sheet, rowIndex, [
+            "Total", null, null, totalOutput, null, totalScrap, null, totalBadmark, totalBadmark
+        ]);
+        var totalRange = sheet.Range(rowIndex, 1, rowIndex, MonthlyHeaders.Length);
+        totalRange.Style.Font.Bold = true;
+        totalRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#e9eef5");
+        totalRange.Style.Border.TopBorder = XLBorderStyleValues.Medium;
+        totalRange.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
+        totalRange.Style.Border.TopBorderColor = XLColor.Black;
+        totalRange.Style.Border.BottomBorderColor = XLColor.Black;
+        sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+        sheet.Cell(rowIndex, 1).Style.Border.LeftBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(rowIndex, 1).Style.Border.LeftBorderColor = XLColor.Black;
+        sheet.Cell(rowIndex, MonthlyHeaders.Length).Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(rowIndex, MonthlyHeaders.Length).Style.Border.RightBorderColor = XLColor.Black;
+        sheet.Cell(rowIndex, 9).Style.Fill.BackgroundColor = XLColor.FromHtml("#92d050");
+
+        var lastDataRow = rowIndex;
+        FormatBody(sheet, lastDataRow, MonthlyHeaders.Length);
+        totalRange.Style.Border.TopBorder = XLBorderStyleValues.Medium;
+        totalRange.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(rowIndex, 1).Style.Border.LeftBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(rowIndex, MonthlyHeaders.Length).Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        sheet.Column(5).Style.NumberFormat.Format = "0.00%";
         sheet.Column(7).Style.NumberFormat.Format = "0.00%";
         sheet.Column(9).Style.NumberFormat.Format = "0.00%";
         sheet.Column(1).Width = 28;
-        WriteLegend(sheet, rowIndex + 1, MonthlyHeaders.Length);
+
+        // Workplace is highlighted in orange and separated from the metrics.
+        var workplaceColumn = sheet.Range(1, 1, lastDataRow, 1);
+        workplaceColumn.Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        workplaceColumn.Style.Border.RightBorderColor = XLColor.Black;
+        WriteLegend(sheet, rowIndex + 2, MonthlyHeaders.Length);
         sheet.SheetView.FreezeRows(1);
+    }
+
+    private static void ApplyMonthlyThresholdFills(IXLWorksheet sheet, int row, decimal difference, decimal scrapPercent)
+    {
+        ApplyThresholdFill(sheet.Cell(row, 5), Math.Abs(difference),
+            value => value < 0.8m ? "#f4cccc" : value >= 1m ? "#92d050" : "#00b0f0");
+        ApplyThresholdFill(sheet.Cell(row, 7), Math.Abs(scrapPercent),
+            value => value > 0.025m ? "#f4cccc" : value <= 0.015m ? "#92d050" : "#00b0f0");
     }
 
     private static void WriteManualSheet(IXLWorksheet sheet, IReadOnlyList<ManualEntry> entries)
