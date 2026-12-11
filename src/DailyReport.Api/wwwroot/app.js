@@ -686,13 +686,43 @@ function getMonthlyRows() {
   const groups = new Map();
   for (const row of reportRows) {
     const workplace = String(row.unitName ?? "Unknown");
-    if (!groups.has(workplace)) groups.set(workplace, []);
-    groups.get(workplace).push(row);
+    if (!groups.has(workplace.toLocaleLowerCase())) groups.set(workplace.toLocaleLowerCase(), []);
+    groups.get(workplace.toLocaleLowerCase()).push(row);
   }
-  return [...groups.entries()].map(([workplace, rows]) => {
-    const output = sum(rows, "totalOutput"), scrap = sum(rows, "totalRejected");
-    return { workplace, shifts: sum(rows, "shiftsCount"), output, scrap, badmark: sum(rows, "totalBadmark"),
-      scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null, yield: null };
-  });
+
+  const rows = [];
+  for (const workplace of visibleWorkplaceNames) {
+    if (workplace === "100% Check") {
+      const entries = [...manualEntries.values()].filter(entry => entry.workplace === workplace);
+      if (!entries.length) continue;
+      const target = entries.reduce((total, entry) => total + (numberValue(entry.targetOkPieces) ?? 0), 0);
+      const shifts = entries.reduce((total, entry) => total + (numberValue(entry.shiftCount) ?? 0), 0);
+      const output = entries.reduce((total, entry) => total + (numberValue(entry.producedPieces) ?? 0), 0);
+      const scrap = entries.reduce((total, entry) => total + (numberValue(entry.rejects) ?? 0), 0);
+      const badmark = entries.reduce((total, entry) => total + (numberValue(entry.badmark) ?? 0), 0);
+      rows.push({ workplace, target, shifts, output, difference: target > 0 ? output / target : null,
+        scrap, scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null, badmark, yield: null,
+        manualEntry: true, noMesShift: false });
+      continue;
+    }
+
+    const sourceRows = groups.get(workplace.toLocaleLowerCase()) ?? [];
+    if (!sourceRows.length) {
+      rows.push({ workplace, target: null, shifts: null, output: "Není naplánována směna v MES",
+        difference: null, scrap: null, scrapPercent: null, badmark: null, yield: null,
+        manualEntry: false, noMesShift: true });
+      continue;
+    }
+
+    const target = sum(sourceRows, "shiftsTarget");
+    const shifts = sum(sourceRows, "shiftsCount");
+    const scrap = sum(sourceRows, "totalRejected");
+    const output = sum(sourceRows, "totalOutput") - scrap;
+    const badmark = sum(sourceRows, "totalBadmark");
+    rows.push({ workplace, target, shifts, output, difference: target > 0 ? output / target : null,
+      scrap, scrapPercent: output + scrap > 0 ? scrap / (output + scrap) : null, badmark, yield: null,
+      manualEntry: false, noMesShift: false });
+  }
+  return rows;
 }
 loadReport();
