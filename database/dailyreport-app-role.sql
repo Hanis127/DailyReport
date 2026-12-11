@@ -18,6 +18,11 @@ IF OBJECT_ID(N'dbo.ManualEntry', N'U') IS NULL
     THROW 51002, 'DailyReport schema tables are missing. Run both schema scripts first.', 1;
 GO
 
+IF OBJECT_ID(N'dbo.WorkplaceConfig', N'U') IS NULL
+   OR OBJECT_ID(N'dbo.WorkplaceDivisionHistory', N'U') IS NULL
+    THROW 51003, 'Workplace configuration tables are missing. Run workplace-configuration-schema.sql first.', 1;
+GO
+
 IF DATABASE_PRINCIPAL_ID(N'DailyReportAppRole') IS NULL
     CREATE ROLE [DailyReportAppRole] AUTHORIZATION [dbo];
 GO
@@ -25,6 +30,8 @@ GO
 GRANT SELECT, INSERT, UPDATE ON OBJECT::dbo.ManualEntry TO [DailyReportAppRole];
 GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::dbo.CellNote TO [DailyReportAppRole];
 GRANT SELECT, INSERT ON OBJECT::dbo.ManualEntryAudit TO [DailyReportAppRole];
+GRANT SELECT ON OBJECT::dbo.WorkplaceConfig TO [DailyReportAppRole];
+GRANT SELECT ON OBJECT::dbo.WorkplaceDivisionHistory TO [DailyReportAppRole];
 
 -- Note deletion permanently removes its dependent audit rows in the same transaction.
 -- Clear any earlier explicit DENY DELETE before granting the narrow permission.
