@@ -9,6 +9,11 @@ namespace DailyReport.Api.Data;
 /// </summary>
 public interface IManualEntryStore
 {
+    Task<IReadOnlyList<ManualEntry>> ListMonthAsync(
+        int year,
+        int month,
+        CancellationToken cancellationToken = default);
+
     Task<ManualEntry?> FindAsync(
         DateOnly reportDate,
         string workplace,
