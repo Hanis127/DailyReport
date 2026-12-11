@@ -99,7 +99,8 @@ public static class ReportWorkbookExporter
         int year,
         int month,
         IReadOnlyList<MesDailyReportRow> mesRows,
-        IReadOnlyList<ManualEntry> manualEntries)
+        IReadOnlyList<ManualEntry> manualEntries,
+        IReadOnlyList<CellNote> cellNotes)
     {
         using var workbook = new XLWorkbook();
         var manualByDate = manualEntries
@@ -113,9 +114,12 @@ public static class ReportWorkbookExporter
             var date = new DateOnly(year, month, day);
             var sheet = workbook.Worksheets.Add(date.ToString("dd.MM.yyyy"));
             WriteDailySheet(sheet, date, mesRows, manualByDate.GetValueOrDefault(date));
+            AddDailyCellNotes(sheet, date, cellNotes);
         }
 
-        WriteMonthlySheet(workbook.Worksheets.Add("Měsíční"), mesRows, manualEntries);
+        var monthlySheet = workbook.Worksheets.Add("Měsíční");
+        WriteMonthlySheet(monthlySheet, mesRows, manualEntries);
+        AddMonthlyCellNotes(monthlySheet, cellNotes);
         WriteManualSheet(workbook.Worksheets.Add("Ruční_zadání"), manualEntries);
         WriteDataSheet(workbook.Worksheets.Add("Data"), mesRows);
         WriteTargetsSheet(workbook.Worksheets.Add("nové_targety"));
@@ -303,6 +307,65 @@ public static class ReportWorkbookExporter
         sheet.Range(2, 2, row - 1, headers.Length).Style.NumberFormat.Format = "0.0%";
         WriteLegend(sheet, row + 1, headers.Length);
         sheet.SheetView.FreezeRows(1);
+    }
+
+    private static void AddDailyCellNotes(IXLWorksheet sheet, DateOnly date, IReadOnlyList<CellNote> notes)
+    {
+        var columns = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["targetOutput"] = 2, ["shifts"] = 3, ["partmasters"] = 4,
+            ["mesOutput"] = 5, ["difference"] = 6, ["scrap"] = 7,
+            ["scrapPercent"] = 8, ["badmark"] = 9, ["grossOee"] = 11,
+            ["grossQ"] = 13, ["grossR"] = 15, ["grossA"] = 17
+        };
+
+        foreach (var note in notes.Where(item => item.Address.ReportDate == date &&
+                     !string.IsNullOrWhiteSpace(item.Address.WorkplaceKey)))
+        {
+            if (!columns.TryGetValue(note.Address.FieldKey, out var column))
+                continue;
+            var workplaceIndex = Array.FindIndex(Workplaces, name =>
+                name.Equals(note.Address.WorkplaceKey, StringComparison.OrdinalIgnoreCase));
+            if (workplaceIndex < 0)
+                continue;
+
+            AddCellComment(sheet.Cell(workplaceIndex + 2, column), note);
+        }
+    }
+
+    private static void AddMonthlyCellNotes(IXLWorksheet sheet, IReadOnlyList<CellNote> notes)
+    {
+        var columns = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["targetOutput"] = 2, ["shifts"] = 3, ["mesOutput"] = 4,
+            ["difference"] = 5, ["scrap"] = 6, ["scrapPercent"] = 7,
+            ["badmark"] = 8, ["yield"] = 9
+        };
+
+        foreach (var note in notes.Where(item => item.Address.ReportDate is null &&
+                     !string.IsNullOrWhiteSpace(item.Address.WorkplaceKey)))
+        {
+            if (!columns.TryGetValue(note.Address.FieldKey, out var column))
+                continue;
+            var row = 2;
+            while (row <= sheet.LastRowUsed()?.RowNumber() &&
+                   !string.Equals(sheet.Cell(row, 1).GetString(), note.Address.WorkplaceKey,
+                       StringComparison.OrdinalIgnoreCase))
+                row++;
+            if (row <= sheet.LastRowUsed()?.RowNumber())
+                AddCellComment(sheet.Cell(row, column), note);
+        }
+    }
+
+    private static void AddCellComment(IXLCell cell, CellNote note)
+    {
+        var comment = cell.CreateComment();
+        comment.Author = note.UpdatedBy;
+        comment.AddText(note.Text);
+        comment.AddNewLine();
+        comment.AddText($"Created by: {note.CreatedBy} ({note.CreatedAtUtc:yyyy-MM-dd HH:mm} UTC)");
+        comment.AddNewLine();
+        comment.AddText($"Last updated by: {note.UpdatedBy} ({note.UpdatedAtUtc:yyyy-MM-dd HH:mm} UTC)");
     }
 
     private static void ApplyDailyRowFormatting(
