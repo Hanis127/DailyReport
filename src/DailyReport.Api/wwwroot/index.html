@@ -58,10 +58,10 @@
 
       <div id="report-status" class="report-status" role="status" aria-live="polite">Loading current month…</div>
       <div id="report-legend" aria-label="Excel row and cell color legend">
-        <span class="legend-item"><span class="legend-swatch legend-manual"></span>MES není zapojen – ruční zápis do tabulky</span>
-        <span class="legend-item"><span class="legend-swatch legend-fieldclient"></span>MES zapojen – ruční zapisování do FieldClient</span>
-        <span class="legend-item"><span class="legend-swatch legend-no-mes"></span>Není naplánována směna v MES</span>
-        <span class="legend-item"><span class="legend-swatch legend-total"></span>Součet linek / Workplace oranžově</span>
+        <span class="legend-item"><span class="legend-swatch legend-manual"></span>MES not connected – manual entry in the table</span>
+        <span class="legend-item"><span class="legend-swatch legend-fieldclient"></span>MES connected – manual entry in FieldClient</span>
+        <span class="legend-item"><span class="legend-swatch legend-no-mes"></span>No shift scheduled in MES</span>
+        <span class="legend-item"><span class="legend-swatch legend-total"></span>Line total / Workplace highlighted in orange</span>
       </div>
       <div class="table-wrap">
         <table id="report-table">
@@ -99,19 +99,19 @@
 
     <dialog id="manual-entry-dialog" class="cell-note-dialog manual-entry-dialog" aria-labelledby="manual-entry-title">
       <form method="dialog" class="cell-note-form">
-        <h3 id="manual-entry-title">Ruční zadání – 100% Check</h3>
+        <h3 id="manual-entry-title">Enter values – 100% Check</h3>
         <p id="manual-entry-meta" class="cell-note-meta"></p>
         <div class="manual-entry-fields">
           <label for="manual-targetOkPieces">Target OK pcs.</label><input id="manual-targetOkPieces" type="number" min="0" step="0.001" inputmode="decimal">
-          <label for="manual-shiftCount">Počet směn</label><input id="manual-shiftCount" type="number" min="0" max="31" step="0.001" inputmode="decimal">
-          <label for="manual-producedPieces">Vyrobeno OK ks</label><input id="manual-producedPieces" type="number" min="0" step="0.001" inputmode="decimal">
+          <label for="manual-shiftCount">Number of shifts</label><input id="manual-shiftCount" type="number" min="0" max="31" step="0.001" inputmode="decimal">
+          <label for="manual-producedPieces">Produced OK pcs.</label><input id="manual-producedPieces" type="number" min="0" step="0.001" inputmode="decimal">
           <label for="manual-rejects">Scrap</label><input id="manual-rejects" type="number" min="0" step="0.001" inputmode="decimal">
           <label for="manual-badmark">Badmark</label><input id="manual-badmark" type="number" min="0" step="0.001" inputmode="decimal">
         </div>
         <p id="manual-entry-error" class="cell-note-error" role="status" aria-live="polite"></p>
         <div class="cell-note-actions">
-          <button id="manual-entry-cancel" class="button-secondary" type="button">Zrušit</button>
-          <button id="manual-entry-save" type="button">Uložit</button>
+          <button id="manual-entry-cancel" class="button-secondary" type="button">Cancel</button>
+          <button id="manual-entry-save" type="button">Save</button>
         </div>
       </form>
     </dialog>
