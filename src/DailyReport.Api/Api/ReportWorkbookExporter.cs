@@ -152,7 +152,7 @@ public static class ReportWorkbookExporter
                 ? (output.GetValueOrDefault() + scrap.GetValueOrDefault()) > 0
                     ? scrap.GetValueOrDefault() / (output.GetValueOrDefault() + scrap.GetValueOrDefault())
                     : 0m
-                : null;
+                : (decimal?)null;
 
             object?[] values =
             [
@@ -322,7 +322,7 @@ public static class ReportWorkbookExporter
         header.Style.Alignment.WrapText = true;
         header.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         sheet.Row(1).Height = 32;
-        sheet.SheetView.ShowGridLines = false;
+        sheet.ShowGridLines = false;
     }
 
     private static void WriteValues(IXLWorksheet sheet, int row, IReadOnlyList<object?> values)
