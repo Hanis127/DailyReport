@@ -545,10 +545,11 @@ function renderRows() {
     const tableRow = document.createElement("tr");
     if (selectedSheet.startsWith("day:")) {
       if (row.workplace === "100% Check") tableRow.classList.add("row-manual-mes");
-      else if (row.noMesShift) tableRow.classList.add("row-no-mes");
       else if (row.workplace === "BG Press 1") tableRow.classList.add("row-fieldclient");
+      else if (row.noMesShift) tableRow.classList.add("row-no-mes");
     } else if (selectedSheet === "monthly") {
       if (row.manualEntry) tableRow.classList.add("monthly-row-manual");
+      if (row.workplace === "BG Press 1") tableRow.classList.add("monthly-row-fieldclient");
       if (row.noMesShift) tableRow.classList.add("monthly-row-no-mes");
     }
     for (const [, key] of columns) {
