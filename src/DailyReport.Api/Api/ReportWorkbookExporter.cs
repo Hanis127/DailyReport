@@ -192,7 +192,7 @@ public static class ReportWorkbookExporter
         rowIndex++;
 
         FormatBody(sheet, rowIndex - 1, DailyHeaders.Length, startRow: 2);
-        ApplyDailyTableBorders(sheet, rowIndex - 1, totalRow.RowNumber());
+        ApplyDailyTableBorders(sheet, rowIndex - 1, rowIndex - 1);
         sheet.Range(1, 1, 1, DailyHeaders.Length).Style.Border.BottomBorder = XLBorderStyleValues.Medium;
         // Difference OK and Scrap % intentionally keep one decimal place.
         sheet.Column(6).Style.NumberFormat.Format = "0.0%";
