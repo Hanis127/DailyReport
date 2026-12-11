@@ -210,7 +210,7 @@ public static class ReportWorkbookExporter
         IReadOnlyList<MesDailyReportRow> mesRows, IReadOnlyList<ManualEntry> manualEntries)
     {
         sheet.TabColor = XLColor.FromHtml("#ed7d31");
-        WriteHeader(sheet, MonthlyHeaders);
+        WriteHeader(sheet, MonthlyHeaders, 1);
 
         var groupedRows = mesRows
             .Where(row => Workplaces.Contains(row.UnitName, StringComparer.OrdinalIgnoreCase))
@@ -244,7 +244,7 @@ public static class ReportWorkbookExporter
                     scrap, scrapPercent, badmark, null
                 ]);
                 ApplyMonthlyThresholdFills(sheet, rowIndex, difference, scrapPercent);
-                sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
+                sheet.Range(rowIndex, 1, rowIndex, MonthlyHeaders.Length).Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
                 sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
                 totalOutput += output;
                 totalScrap += scrap;
@@ -258,7 +258,7 @@ public static class ReportWorkbookExporter
                 WriteValues(sheet, rowIndex, [
                     workplace, null, null, "Není naplánována směna v MES", null, null, null, null, null
                 ]);
-                sheet.Cell(rowIndex, 4).Style.Fill.BackgroundColor = XLColor.FromHtml("#d9d9d9");
+                sheet.Range(rowIndex, 2, rowIndex, MonthlyHeaders.Length).Style.Fill.BackgroundColor = XLColor.FromHtml("#d9d9d9");
                 sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
                 rowIndex++;
                 continue;
@@ -283,40 +283,75 @@ public static class ReportWorkbookExporter
             rowIndex++;
         }
 
-        // The monthly total intentionally contains only the requested production totals.
         WriteValues(sheet, rowIndex, [
-            "Total", null, null, totalOutput, null, totalScrap, null, totalBadmark, totalOutput + totalScrap + totalBadmark
+            "Total", null, null, totalOutput, null, totalScrap, null, totalBadmark,
+            totalOutput + totalScrap + totalBadmark
         ]);
-        var totalRange = sheet.Range(rowIndex, 1, rowIndex, MonthlyHeaders.Length);
-        totalRange.Style.Font.Bold = true;
-        totalRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#e9eef5");
-        totalRange.Style.Border.TopBorder = XLBorderStyleValues.Medium;
-        totalRange.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
-        totalRange.Style.Border.TopBorderColor = XLColor.Black;
-        totalRange.Style.Border.BottomBorderColor = XLColor.Black;
-        sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
-        sheet.Cell(rowIndex, 1).Style.Border.LeftBorder = XLBorderStyleValues.Medium;
-        sheet.Cell(rowIndex, 1).Style.Border.LeftBorderColor = XLColor.Black;
-        sheet.Cell(rowIndex, MonthlyHeaders.Length).Style.Border.RightBorder = XLBorderStyleValues.Medium;
-        sheet.Cell(rowIndex, MonthlyHeaders.Length).Style.Border.RightBorderColor = XLColor.Black;
-        sheet.Cell(rowIndex, 9).Style.Fill.BackgroundColor = XLColor.FromHtml("#92d050");
-
+        var totalRow = rowIndex;
         var lastDataRow = rowIndex;
-        FormatBody(sheet, lastDataRow, MonthlyHeaders.Length);
-        totalRange.Style.Border.TopBorder = XLBorderStyleValues.Medium;
-        totalRange.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
-        sheet.Cell(rowIndex, 1).Style.Border.LeftBorder = XLBorderStyleValues.Medium;
-        sheet.Cell(rowIndex, MonthlyHeaders.Length).Style.Border.RightBorder = XLBorderStyleValues.Medium;
-        sheet.Column(5).Style.NumberFormat.Format = "0.00%";
-        sheet.Column(7).Style.NumberFormat.Format = "0.00%";
-        sheet.Column(9).Style.NumberFormat.Format = "0.00%";
-        sheet.Column(1).Width = 28;
+        FormatBody(sheet, lastDataRow, MonthlyHeaders.Length, startRow: 1);
 
-        // Workplace is highlighted in orange and separated from the metrics.
+        // Fixed monthly widths requested for columns A:I.
+        double[] monthlyColumnWidths = [28, 8.43, 8.43, 9.14, 8.43, 8.43, 8.43, 8.43, 8.43];
+        for (var column = 1; column <= monthlyColumnWidths.Length; column++)
+            sheet.Column(column).Width = monthlyColumnWidths[column - 1];
+
+        // Light-grey internal grid and a strong outer frame around A1:I[Total].
+        var table = sheet.Range(1, 1, lastDataRow, MonthlyHeaders.Length);
+        table.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+        table.Style.Border.InsideBorderColor = XLColor.FromHtml("#D9D9D9");
+
+        for (var column = 1; column <= MonthlyHeaders.Length; column++)
+        {
+            var topCell = sheet.Cell(1, column);
+            var bottomCell = sheet.Cell(lastDataRow, column);
+            topCell.Style.Border.TopBorder = XLBorderStyleValues.Medium;
+            topCell.Style.Border.TopBorderColor = XLColor.Black;
+            bottomCell.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
+            bottomCell.Style.Border.BottomBorderColor = XLColor.Black;
+        }
+        for (var row = 1; row <= lastDataRow; row++)
+        {
+            var leftCell = sheet.Cell(row, 1);
+            var rightCell = sheet.Cell(row, MonthlyHeaders.Length);
+            leftCell.Style.Border.LeftBorder = XLBorderStyleValues.Medium;
+            leftCell.Style.Border.LeftBorderColor = XLColor.Black;
+            rightCell.Style.Border.RightBorder = XLBorderStyleValues.Medium;
+            rightCell.Style.Border.RightBorderColor = XLColor.Black;
+        }
+
+        // Workplace divider, matching the daily worksheet.
         var workplaceColumn = sheet.Range(1, 1, lastDataRow, 1);
         workplaceColumn.Style.Border.RightBorder = XLBorderStyleValues.Medium;
         workplaceColumn.Style.Border.RightBorderColor = XLColor.Black;
-        WriteLegend(sheet, rowIndex + 2, MonthlyHeaders.Length);
+
+        // Total has only its own strong outside frame, without internal vertical lines.
+        for (var column = 1; column <= MonthlyHeaders.Length; column++)
+        {
+            var cell = sheet.Cell(totalRow, column);
+            cell.Style.Border.LeftBorder = XLBorderStyleValues.None;
+            cell.Style.Border.RightBorder = XLBorderStyleValues.None;
+            cell.Style.Border.TopBorder = XLBorderStyleValues.None;
+            cell.Style.Border.BottomBorder = XLBorderStyleValues.None;
+            cell.Style.Font.Bold = true;
+            cell.Style.Fill.BackgroundColor = XLColor.FromHtml("#e9eef5");
+            cell.Style.Border.TopBorder = XLBorderStyleValues.Medium;
+            cell.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
+            cell.Style.Border.TopBorderColor = XLColor.Black;
+            cell.Style.Border.BottomBorderColor = XLColor.Black;
+        }
+        sheet.Cell(totalRow, 1).Style.Border.LeftBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(totalRow, 1).Style.Border.LeftBorderColor = XLColor.Black;
+        sheet.Cell(totalRow, MonthlyHeaders.Length).Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(totalRow, MonthlyHeaders.Length).Style.Border.RightBorderColor = XLColor.Black;
+        sheet.Cell(totalRow, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
+        sheet.Cell(totalRow, 9).Style.Fill.BackgroundColor = XLColor.FromHtml("#92d050");
+
+        // Yield is a count, not a percentage.
+        sheet.Column(5).Style.NumberFormat.Format = "0.00%";
+        sheet.Column(7).Style.NumberFormat.Format = "0.00%";
+        sheet.Column(9).Style.NumberFormat.Format = "#,##0";
+
         sheet.SheetView.FreezeRows(1);
     }
 
@@ -437,7 +472,7 @@ public static class ReportWorkbookExporter
             if (!columns.TryGetValue(note.Address.FieldKey, out var column))
                 continue;
             var lastDataRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
-            var row = 2;
+            var row = 1;
             while (row <= lastDataRow &&
                    !string.Equals(sheet.Cell(row, 1).GetString(), note.Address.WorkplaceKey,
                        StringComparison.OrdinalIgnoreCase))
