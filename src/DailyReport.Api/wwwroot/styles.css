@@ -346,3 +346,25 @@ td.cell-note-enabled:hover .cell-note-marker, td.cell-note-enabled:focus-within 
 #report-table tbody tr.monthly-row-fieldclient td { background: #c6e4f5 !important; }
 #report-table tbody tr.monthly-row-fieldclient td:first-child { background: #fce4d6 !important; color: #70401e !important; }
 #report-table tbody tr.row-fieldclient td:first-child { background: #fce4d6 !important; color: #70401e !important; }
+
+/* Daily web table: match the monthly table frame and keep Workplace separated. */
+#report-table:not(.monthly-table) {
+  border: 2px solid #222;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+#report-table:not(.monthly-table) th:first-child,
+#report-table:not(.monthly-table) td:first-child {
+  border-right: 2px solid #222 !important;
+}
+#report-table:not(.monthly-table) tbody tr.report-total-row td {
+  border-top: 2px solid #222 !important;
+  border-bottom: 2px solid #222 !important;
+}
+#report-table:not(.monthly-table) tbody tr.report-total-row td:first-child {
+  border-left: 2px solid #222 !important;
+}
+#report-table:not(.monthly-table) tbody tr.report-total-row td:last-child {
+  border-right: 2px solid #222 !important;
+}
+
