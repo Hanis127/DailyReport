@@ -235,5 +235,6 @@ app.MapGet("/api/reports/{year:int}/{month:int}", async (
 });
 
 app.MapReportInputEndpoints();
+app.MapReportExportEndpoints();
 
 app.Run();
