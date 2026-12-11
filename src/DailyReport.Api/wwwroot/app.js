@@ -537,11 +537,11 @@ function renderRows() {
   rowsHead.append(header);
   if (!displayRows.length) renderPlaceholder(reportRows.length ? "No rows match the selected sheet or filter." : "No MES records for this date.");
   else for (const row of displayRows) {
-    const tr = document.createElement("tr");
+    const tableRow = document.createElement("tr");
     if (selectedSheet.startsWith("day:")) {
-      if (row.workplace === "100% Check") tr.classList.add("row-manual-mes");
-      else if (row.noMesShift) tr.classList.add("row-no-mes");
-      else if (row.workplace === "BG Press 1") tr.classList.add("row-fieldclient");
+      if (row.workplace === "100% Check") tableRow.classList.add("row-manual-mes");
+      else if (row.noMesShift) tableRow.classList.add("row-no-mes");
+      else if (row.workplace === "BG Press 1") tableRow.classList.add("row-fieldclient");
     }
     for (const [, key] of columns) {
       const value = row[key];
@@ -567,9 +567,9 @@ function renderRows() {
           : { reportYear: workbookYear, reportMonth: workbookMonth, reportDate: null, workplaceKey: row.workplace, fieldKey: noteFields[key], scopeKey: "monthly" };
         addCellNoteControl(cell, address);
       }
-      tr.append(cell);
+      tableRow.append(cell);
     }
-    rowsBody.append(tr);
+    rowsBody.append(tableRow);
   }
   if (selectedSheet.startsWith("day:") && displayRows.length) {
     const totalRow = document.createElement("tr");
