@@ -99,7 +99,10 @@ const translations = {
   "Saving to the DailyReport application database…": "Ukládání do aplikační databáze DailyReport…",
   "No notes have been saved for this day yet.": "Pro tento den zatím nejsou uložené žádné poznámky.",
   "Total": "Součet",
-  "Manual data entry": "Ruční zápis dat"
+  "Manual data entry": "Ruční zápis dat",
+  "Excel row and cell color legend": "Legenda barev řádků a buněk Excelu",
+  "Workbook sheets": "Listy sešitu",
+  "Internal application prototype": "Interní prototyp aplikace"
 };
 let currentLanguage = (()=>{try{return localStorage.getItem("dailyreport-language")==="cs"?"cs":"en";}catch{return "en";}})();
 function tr(value) {
