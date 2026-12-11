@@ -602,7 +602,11 @@ function excelPercentText(value) {
 }
 function exportCurrentSheetCsv() {
   const table = document.querySelector("#report-table");
-  const rows = [...table.querySelectorAll("tr")].map(row => [...row.cells].map(cell => cell.textContent ?? ""));
+  // Export cell values only. The live table also contains note-marker and
+  // manual-entry buttons; their glyphs/text must not become CSV data.
+  const exportTable = table.cloneNode(true);
+  exportTable.querySelectorAll("button").forEach(button => button.remove());
+  const rows = [...exportTable.querySelectorAll("tr")].map(row => [...row.cells].map(cell => cell.textContent ?? ""));
   if (!rows.length || !rows.some(row => row.length)) {
     setStatus("There is no visible sheet data to export.", true);
     return;
