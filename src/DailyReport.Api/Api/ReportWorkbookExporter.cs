@@ -437,81 +437,60 @@ public static class ReportWorkbookExporter
 
     private static void WriteLegend(IXLWorksheet sheet, int startRow, int columns)
     {
-        var lastColumn = Math.Max(columns, 5);
-
-        // Compact four-row legend: one status row followed by the three KPI rows.
+        // Four-row layout: status swatches on the left and three KPI threshold
+        // scales on the right. Keep the existing worksheet column widths intact.
         var firstRow = startRow;
-        var statusLabels = new (string Label, string Color)[]
+        var lastColumn = Math.Max(columns, 17);
+
+        var statuses = new (string Label, string Color)[]
         {
-            ("Manual entry (DailyReport)", "#ead7ef"),
-            ("FieldClient", "#c6e4f5"),
-            ("No shift scheduled", "#d9d9d9"),
-            ("Total / Workplace", "#fce4d6")
+            ("MES není zapojen - ruční zápis do tabulky", "#ead7ef"),
+            ("MES - zapojen - ruční zapisování do FieldClient", "#c6e4f5"),
+            ("Není naplánována směna v MES", "#d9d9d9"),
+            ("Součet linek", "#fce4d6")
         };
 
-        sheet.Cell(firstRow, 1).Value = "Status";
-        for (var index = 0; index < statusLabels.Length; index++)
+        for (var index = 0; index < statuses.Length; index++)
         {
-            var cell = sheet.Cell(firstRow, index + 2);
-            cell.Value = statusLabels[index].Label;
-            cell.Style.Fill.BackgroundColor = XLColor.FromHtml(statusLabels[index].Color);
-            cell.Style.Font.Bold = true;
-            cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-            cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            cell.Style.Alignment.WrapText = true;
+            var row = firstRow + index;
+            var swatch = sheet.Cell(row, 1);
+            swatch.Style.Fill.BackgroundColor = XLColor.FromHtml(statuses[index].Color);
+            var label = sheet.Range(row, 2, row, 5);
+            label.Merge();
+            label.FirstCell().Value = statuses[index].Label;
+            label.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
         }
 
-        var kpiRows = new (string Metric, string Green, string Blue, string Red, string Meaning)[]
+        var kpiGroups = new (int Column, string[] Values)[]
         {
-            ("Difference OK", ">= 100%", "> 80%", "< 80%", "Share of target achieved."),
-            ("Scrap %", "<= 1,5%", "<= 2,5%", "> 2,5%", "Scrap rate."),
-            ("Gross OEE", "> 1", "0,9 - 1", "< 0,9", "Udává míru naplnění target gross OEE.")
+            (7, new[] { ">= 100%", "> 80%", "< 80%" }),
+            (10, new[] { "<=1,5%", "<=2,5%", ">2,5%" }),
+            (13, new[] { ">1", "0,9 - 1", "<0,9" })
         };
+        var colors = new[] { "#92d050", "#00b0f0", "#f4cccc" };
 
-        for (var index = 0; index < kpiRows.Length; index++)
+        foreach (var group in kpiGroups)
         {
-            var row = firstRow + index + 1;
-            var item = kpiRows[index];
-            sheet.Cell(row, 1).Value = item.Metric;
-
-            var green = sheet.Cell(row, 2);
-            green.Value = item.Green;
-            green.Style.Fill.BackgroundColor = XLColor.FromHtml("#92d050");
-
-            var blue = sheet.Cell(row, 3);
-            blue.Value = item.Blue;
-            blue.Style.Fill.BackgroundColor = XLColor.FromHtml("#00b0f0");
-
-            var red = sheet.Cell(row, 4);
-            red.Value = item.Red;
-            red.Style.Fill.BackgroundColor = XLColor.FromHtml("#f4cccc");
-
-            var meaning = sheet.Range(row, 5, row, lastColumn);
-            meaning.Merge();
-            meaning.FirstCell().Value = item.Meaning;
-            meaning.Style.Alignment.WrapText = true;
-            meaning.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-
-            for (var column = 1; column <= 4; column++)
+            for (var index = 0; index < group.Values.Length; index++)
             {
-                var cell = sheet.Cell(row, column);
-                cell.Style.Font.Bold = column > 1;
-                cell.Style.Alignment.Horizontal = column == 1
-                    ? XLAlignmentHorizontalValues.Left
-                    : XLAlignmentHorizontalValues.Center;
+                var cell = sheet.Cell(firstRow + index, group.Column);
+                cell.Value = group.Values[index];
+                cell.Style.Fill.BackgroundColor = XLColor.FromHtml(colors[index]);
+                cell.Style.Font.Bold = true;
+                cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
                 cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
             }
         }
 
-        var table = sheet.Range(firstRow, 1, firstRow + 3, lastColumn);
-        table.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-        table.Style.Border.OutsideBorderColor = XLColor.FromHtml("#A6A6A6");
-        table.Style.Border.InsideBorder = XLBorderStyleValues.Thin;
-        table.Style.Border.InsideBorderColor = XLColor.FromHtml("#D9D9D9");
-        table.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        sheet.Row(firstRow).Height = 38;
-        for (var row = firstRow + 1; row <= firstRow + 3; row++)
-            sheet.Row(row).Height = 28;
+        var grossOeeMeaning = sheet.Range(firstRow + 3, 13, firstRow + 3, lastColumn);
+        grossOeeMeaning.Merge();
+        grossOeeMeaning.FirstCell().Value = "Udává míru naplnění target gross OEE";
+        grossOeeMeaning.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+        var legendRange = sheet.Range(firstRow, 1, firstRow + 3, lastColumn);
+        legendRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        for (var row = firstRow; row < firstRow + 4; row++)
+            sheet.Row(row).Height = 18;
     }
 
     private static void WriteHeader(IXLWorksheet sheet, IReadOnlyList<string> headers, int row = 1)
