@@ -215,8 +215,11 @@ workplaceSearch.addEventListener("input", renderRows);
 monthInput.addEventListener("keydown", event => { if (event.key === "Enter") loadReport(); });
 exportSheetButton.addEventListener("click", exportCurrentSheetCsv);
 exportSourceButton.addEventListener("click", () => {
-  if (!workbookYear || !workbookMonth) return;
-  window.location.href = `/api/reports/${workbookYear}/${workbookMonth}/export`;
+  const selected = monthInput.value;
+  if (!/^\d{4}-\d{2}$/.test(selected)) { setStatus("Select a valid report month.", true); return; }
+  const [year, month] = selected.split("-").map(Number);
+  setStatus("Preparing the full monthly Excel workbook…");
+  window.location.href = `/api/reports/${year}/${month}/export`;
 });
 
 
@@ -399,6 +402,7 @@ async function loadReport() {
   [workbookYear, workbookMonth] = selected.split("-").map(Number);
   loadButton.disabled = true;
   refreshButton.disabled = true;
+  exportSourceButton.disabled = true;
   setStatus("Loading MES report…");
   try {
     const response = await fetch(`/api/reports/${workbookYear}/${workbookMonth}`, { headers: { Accept: "application/json" } });
