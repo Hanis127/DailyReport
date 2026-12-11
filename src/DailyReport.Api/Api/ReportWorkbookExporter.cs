@@ -437,17 +437,60 @@ public static class ReportWorkbookExporter
 
     private static void WriteLegend(IXLWorksheet sheet, int startRow, int columns)
     {
-        var lastColumn = Math.Max(columns, 2);
-        var heading = sheet.Range(startRow, 1, startRow, lastColumn);
-        heading.Merge();
-        heading.FirstCell().Value = "Legend";
-        heading.Style.Font.Bold = true;
-        heading.Style.Font.FontColor = XLColor.White;
-        heading.Style.Fill.BackgroundColor = XLColor.FromHtml("#1F4E78");
-        heading.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-        sheet.Row(startRow).Height = 22;
+        var lastColumn = Math.Max(columns, 3);
 
-        var items = new (string Label, string Meaning, string Color)[]
+        void WriteSectionTitle(int row, string title)
+        {
+            var titleRange = sheet.Range(row, 1, row, lastColumn);
+            titleRange.Merge();
+            titleRange.FirstCell().Value = title;
+            titleRange.Style.Font.Bold = true;
+            titleRange.Style.Font.FontColor = XLColor.White;
+            titleRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#1F4E78");
+            titleRange.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            titleRange.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+            sheet.Row(row).Height = 23;
+        }
+
+        void WriteTableHeader(int row, string first, string second, string third)
+        {
+            sheet.Cell(row, 1).Value = first;
+            sheet.Cell(row, 2).Value = second;
+            var meaningHeader = sheet.Range(row, 3, row, lastColumn);
+            meaningHeader.Merge();
+            meaningHeader.FirstCell().Value = third;
+            var header = sheet.Range(row, 1, row, lastColumn);
+            header.Style.Font.Bold = true;
+            header.Style.Font.FontColor = XLColor.White;
+            header.Style.Fill.BackgroundColor = XLColor.FromHtml("#5B6573");
+            header.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            header.Style.Alignment.WrapText = true;
+            sheet.Row(row).Height = 22;
+        }
+
+        void WriteMeaning(int row, string text)
+        {
+            var meaning = sheet.Range(row, 3, row, lastColumn);
+            meaning.Merge();
+            meaning.FirstCell().Value = text;
+            meaning.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            meaning.Style.Alignment.WrapText = true;
+        }
+
+        void FormatLegendRow(int row)
+        {
+            var range = sheet.Range(row, 1, row, lastColumn);
+            range.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+            range.Style.Border.BottomBorderColor = XLColor.FromHtml("#D9D9D9");
+            range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            sheet.Row(row).Height = 28;
+        }
+
+        WriteSectionTitle(startRow, "LEGEND");
+        var row = startRow + 1;
+        WriteTableHeader(row++, "Status", "Color", "Meaning");
+
+        var statuses = new (string Label, string Meaning, string Color)[]
         {
             ("MES not connected – manual entry in the table", "Manual values are entered directly in DailyReport.", "#ead7ef"),
             ("MES connected – manual entry in FieldClient", "Production values are entered in FieldClient.", "#c6e4f5"),
@@ -455,50 +498,54 @@ public static class ReportWorkbookExporter
             ("Line total / Workplace highlighted in orange", "Daily total row and highlighted Workplace cells.", "#fce4d6")
         };
 
-        var row = startRow + 1;
-        foreach (var item in items)
+        foreach (var item in statuses)
         {
             sheet.Cell(row, 1).Value = item.Label;
-            var meaning = sheet.Range(row, 2, row, lastColumn);
-            meaning.Merge();
-            meaning.FirstCell().Value = item.Meaning;
-            var range = sheet.Range(row, 1, row, lastColumn);
-            range.Style.Fill.BackgroundColor = XLColor.FromHtml(item.Color);
-            range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
-            range.Style.Alignment.WrapText = true;
-            range.Style.Border.BottomBorder = XLBorderStyleValues.Hair;
-            sheet.Row(row).Height = 22;
-            row++;
+            sheet.Cell(row, 2).Value = "";
+            sheet.Cell(row, 2).Style.Fill.BackgroundColor = XLColor.FromHtml(item.Color);
+            WriteMeaning(row, item.Meaning);
+            FormatLegendRow(row++);
         }
 
-        // KPI threshold legend: Difference OK, Scrap %, and Gross OEE attainment.
-        var thresholds = new (string Label, string Color)[]
+        row++;
+        WriteSectionTitle(row++, "KPI THRESHOLDS");
+        WriteTableHeader(row++, "Metric", "Threshold", "Meaning");
+
+        var thresholds = new (string Metric, string Label, string Meaning, string Color)[]
         {
-            (">= 100%", "#92d050"), ("<= 1.5%", "#92d050"), ("> 1", "#92d050"),
-            ("> 80%", "#00b0f0"), ("<= 2.5%", "#00b0f0"), ("0.9 - 1", "#00b0f0"),
-            ("< 80%", "#f4cccc"), ("> 2.5%", "#f4cccc"), ("< 0.9", "#f4cccc")
+            ("Difference OK", ">= 100%", "Target reached or exceeded.", "#92d050"),
+            ("Difference OK", "> 80%", "More than 80% of target.", "#00b0f0"),
+            ("Difference OK", "< 80%", "Below 80% of target.", "#f4cccc"),
+            ("Scrap %", "<= 1,5%", "Scrap rate at or below 1.5%.", "#92d050"),
+            ("Scrap %", "<= 2,5%", "Scrap rate at or below 2.5%.", "#00b0f0"),
+            ("Scrap %", "> 2,5%", "Scrap rate above 2.5%.", "#f4cccc"),
+            ("Gross OEE", "> 1", "Above target gross OEE.", "#92d050"),
+            ("Gross OEE", "0,9 - 1", "90–100% of target gross OEE.", "#00b0f0"),
+            ("Gross OEE", "< 0,9", "Below 90% of target gross OEE.", "#f4cccc")
         };
 
-        var thresholdStart = row;
-        for (var index = 0; index < thresholds.Length; index++)
+        foreach (var item in thresholds)
         {
-            var thresholdRow = thresholdStart + index / 3;
-            var group = index % 3;
-            var column = group switch { 0 => 1, 1 => 3, _ => 6 };
-            var cell = sheet.Cell(thresholdRow, column);
-            cell.Value = thresholds[index].Label;
-            cell.Style.Fill.BackgroundColor = XLColor.FromHtml(thresholds[index].Color);
-            cell.Style.Font.Bold = true;
-            cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            sheet.Cell(row, 1).Value = item.Metric;
+            sheet.Cell(row, 2).Value = item.Label;
+            sheet.Cell(row, 2).Style.Fill.BackgroundColor = XLColor.FromHtml(item.Color);
+            sheet.Cell(row, 2).Style.Font.Bold = true;
+            sheet.Cell(row, 2).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            WriteMeaning(row, item.Meaning);
+            FormatLegendRow(row++);
         }
 
-        var explanation = sheet.Range(thresholdStart + 3, 6, thresholdStart + 3, lastColumn);
+        var explanation = sheet.Range(row, 1, row, lastColumn);
         explanation.Merge();
-        explanation.FirstCell().Value = "Udává míru naplnění target gross OEE.";
+        explanation.FirstCell().Value = "Gross OEE: Udává míru naplnění target gross OEE.";
+        explanation.Style.Font.Italic = true;
+        explanation.Style.Font.FontColor = XLColor.FromHtml("#5B6573");
         explanation.Style.Alignment.WrapText = true;
-        sheet.Row(thresholdStart + 3).Height = 30;
-        sheet.Range(thresholdStart, 1, thresholdStart + 3, lastColumn)
-            .Style.Border.BottomBorder = XLBorderStyleValues.Hair;
+        explanation.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+        sheet.Row(row).Height = 28;
+
+        sheet.Column(1).Width = Math.Max(sheet.Column(1).Width, 28);
+        sheet.Column(2).Width = Math.Max(sheet.Column(2).Width, 13);
     }
 
     private static void WriteHeader(IXLWorksheet sheet, IReadOnlyList<string> headers, int row = 1)
@@ -555,18 +602,30 @@ public static class ReportWorkbookExporter
         lastColumn.Style.Border.RightBorder = XLBorderStyleValues.Medium;
         lastColumn.Style.Border.RightBorderColor = XLColor.Black;
 
-        // Total is a complete, four-sided strong frame.
-        var total = sheet.Range(totalRow, 1, totalRow, DailyHeaders.Length);
-        // Keep only the outer frame; remove the vertical separators inside Total.
-        total.Style.Border.InsideBorder = XLBorderStyleValues.None;
-        total.Style.Border.TopBorder = XLBorderStyleValues.Medium;
-        total.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
-        total.Style.Border.LeftBorder = XLBorderStyleValues.Medium;
-        total.Style.Border.RightBorder = XLBorderStyleValues.Medium;
-        total.Style.Border.TopBorderColor = XLColor.Black;
-        total.Style.Border.BottomBorderColor = XLColor.Black;
-        total.Style.Border.LeftBorderColor = XLColor.Black;
-        total.Style.Border.RightBorderColor = XLColor.Black;
+        // Clear every cell edge first: range-level InsideBorder=None does not
+        // reliably override borders already assigned to individual cells.
+        for (var column = 1; column <= DailyHeaders.Length; column++)
+        {
+            var cell = sheet.Cell(totalRow, column);
+            cell.Style.Border.LeftBorder = XLBorderStyleValues.None;
+            cell.Style.Border.RightBorder = XLBorderStyleValues.None;
+            cell.Style.Border.TopBorder = XLBorderStyleValues.None;
+            cell.Style.Border.BottomBorder = XLBorderStyleValues.None;
+        }
+
+        // Draw only the four outer edges of the Total row.
+        for (var column = 1; column <= DailyHeaders.Length; column++)
+        {
+            var cell = sheet.Cell(totalRow, column);
+            cell.Style.Border.TopBorder = XLBorderStyleValues.Medium;
+            cell.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
+            cell.Style.Border.TopBorderColor = XLColor.Black;
+            cell.Style.Border.BottomBorderColor = XLColor.Black;
+        }
+        sheet.Cell(totalRow, 1).Style.Border.LeftBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(totalRow, 1).Style.Border.LeftBorderColor = XLColor.Black;
+        sheet.Cell(totalRow, DailyHeaders.Length).Style.Border.RightBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(totalRow, DailyHeaders.Length).Style.Border.RightBorderColor = XLColor.Black;
     }
 
     private static void ApplyDailyColumnWidths(IXLWorksheet sheet)
