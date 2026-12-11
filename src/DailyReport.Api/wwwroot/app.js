@@ -17,12 +17,13 @@ const translations = {
   "Excel file": "Soubor Excel",
   "Export sheet CSV": "Exportovat list CSV",
   "Download Excel": "Stáhnout Excel",
+  "Enter values": "Zadat hodnoty",
   "Find workplace": "Najít pracoviště",
   "Workplace…": "Pracoviště…",
   "Refresh": "Obnovit",
   "MES not connected – manual entry in the table": "MES není zapojen – ruční zápis do tabulky",
   "MES connected – manual entry in FieldClient": "MES zapojen – ruční zápis do FieldClient",
-  "No shift scheduled in MES": "V MES není naplánována směna",
+  "No shift scheduled in MES": "Není naplánována směna v MES",
   "Line total / Workplace highlighted in orange": "Součet linek / Workplace oranžově",
   "0 rows": "0 řádků",
   "Data mapping note": "Poznámka k mapování dat",
@@ -79,7 +80,6 @@ const translations = {
   "Manual_entry": "Ruční_zadání",
   "Monthly": "Měsíční",
   "new_targets": "nové_targety",
-  "Není naplánována směna v MES": "V MES není naplánována směna",
   "Language": "Jazyk",
   "Summary": "Souhrn",
   "Poznámky k tomuto dni": "Poznámky k tomuto dni",
@@ -556,7 +556,7 @@ function renderRows() {
         applyDailyConditionalFormatting(cell, key, row);
         if (key === "workplace" && row.part !== "Není naplánována směna v MES") cell.classList.add("cf-workplace-orange");
         if (key === "workplace" && row.manualEntry) {
-          const edit=document.createElement("button"); edit.type="button"; edit.className="manual-entry-edit"; edit.textContent="Enter values"; edit.title="Edit manual production data";
+          const edit=document.createElement("button"); edit.type="button"; edit.className="manual-entry-edit"; edit.textContent=tr("Enter values"); edit.title="Edit manual production data";
           edit.addEventListener("click",event=>{event.stopPropagation();openManualEntry(selectedSheet.slice(4),manualEntries.get(manualEntryKey(selectedSheet.slice(4))));});
           cell.append(edit);
         }
@@ -674,7 +674,7 @@ function getDailyRows(date) {
         badmark: entry?.badmark??null, ...targets, grossOee:null, grossQ:null, grossR:null, grossA:null,
         noMesShift:true, manualEntry:true };
     }
-    if (!row) return { workplace, target: null, shifts: null, part: "Není naplánována směna v MES", output: null, difference: null, scrap: null, scrapPercent: null, badmark: null, ...targets, grossOee: null, grossQ: null, grossR: null, grossA: null, noMesShift: true, manualEntry: false };
+    if (!row) return { workplace, target: null, shifts: null, part: "No shift scheduled in MES", output: null, difference: null, scrap: null, scrapPercent: null, badmark: null, ...targets, grossOee: null, grossQ: null, grossR: null, grossA: null, noMesShift: true, manualEntry: false };
     const output=numberValue(row.totalOutput), scrap=numberValue(row.totalRejected), target=numberValue(row.shiftsTarget);
     return { workplace, target, shifts: row.shiftsCount, part: row.partmasters, output, difference: target !== null && target !== 0 && output !== null ? output / target : null, scrap,
       scrapPercent: output===null && scrap===null ? null : (scrap??0)/((scrap??0)+(output??0))||0,
