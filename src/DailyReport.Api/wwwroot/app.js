@@ -449,7 +449,7 @@ function renderSheetTabs() {
     const date = dateForDay(day);
     const dateObject = new Date(date + "T12:00:00");
     const weekend = dateObject.getDay() === 0 || dateObject.getDay() === 6;
-    addSheetTab(date, sheetDateLabel(date), "day:" + date, weekend ? "weekend" : "");
+    addSheetTab(date, dateLabel(date), "day:" + date, weekend ? "weekend" : "");
   }
   addSheetTab("Měsíční", "Měsíční", "monthly", "special");
   addSheetTab("Ruční_zadání", "Ruční zadání", "manual", "special");
