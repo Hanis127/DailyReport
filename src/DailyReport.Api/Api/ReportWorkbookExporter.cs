@@ -237,10 +237,13 @@ public static class ReportWorkbookExporter
                 var output = manual.Sum(entry => entry.ProducedPieces ?? 0m);
                 var scrap = manual.Sum(entry => entry.Rejects ?? 0m);
                 var badmark = manual.Sum(entry => entry.Badmark ?? 0m);
+                var difference = target > 0 ? output / target : 0m;
+                var scrapPercent = output + scrap > 0 ? scrap / (output + scrap) : 0m;
                 WriteValues(sheet, rowIndex, [
-                    workplace, target, shifts, output, target > 0 ? output / target : null,
-                    scrap, output + scrap > 0 ? scrap / (output + scrap) : null, badmark, null
+                    workplace, target, shifts, output, difference,
+                    scrap, scrapPercent, badmark, null
                 ]);
+                ApplyMonthlyThresholdFills(sheet, rowIndex, difference, scrapPercent);
                 sheet.Row(rowIndex).Style.Fill.BackgroundColor = XLColor.FromHtml("#ead7ef");
                 sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
                 totalOutput += output;
@@ -266,12 +269,13 @@ public static class ReportWorkbookExporter
             var scrapPcs = rows.Sum(row => row.TotalRejected ?? 0m);
             var okPcs = rows.Sum(row => row.TotalOutput ?? 0m) - scrapPcs;
             var badmarkPcs = rows.Sum(row => row.TotalBadmark ?? 0m);
+            var differenceRatio = targetPcs > 0 ? okPcs / targetPcs : 0m;
+            var scrapRatio = okPcs + scrapPcs > 0 ? scrapPcs / (okPcs + scrapPcs) : 0m;
             WriteValues(sheet, rowIndex, [
                 workplace, targetPcs, shiftsCount, okPcs,
-                targetPcs > 0 ? okPcs / targetPcs : null,
-                scrapPcs, okPcs + scrapPcs > 0 ? scrapPcs / (okPcs + scrapPcs) : null,
-                badmarkPcs, null
+                differenceRatio, scrapPcs, scrapRatio, badmarkPcs, null
             ]);
+            ApplyMonthlyThresholdFills(sheet, rowIndex, differenceRatio, scrapRatio);
             sheet.Cell(rowIndex, 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#fce4d6");
             totalOutput += okPcs;
             totalScrap += scrapPcs;
@@ -299,6 +303,10 @@ public static class ReportWorkbookExporter
 
         var lastDataRow = rowIndex;
         FormatBody(sheet, lastDataRow, MonthlyHeaders.Length);
+        totalRange.Style.Border.TopBorder = XLBorderStyleValues.Medium;
+        totalRange.Style.Border.BottomBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(rowIndex, 1).Style.Border.LeftBorder = XLBorderStyleValues.Medium;
+        sheet.Cell(rowIndex, MonthlyHeaders.Length).Style.Border.RightBorder = XLBorderStyleValues.Medium;
         sheet.Column(5).Style.NumberFormat.Format = "0.00%";
         sheet.Column(7).Style.NumberFormat.Format = "0.00%";
         sheet.Column(9).Style.NumberFormat.Format = "0.00%";
@@ -310,6 +318,14 @@ public static class ReportWorkbookExporter
         workplaceColumn.Style.Border.RightBorderColor = XLColor.Black;
         WriteLegend(sheet, rowIndex + 2, MonthlyHeaders.Length);
         sheet.SheetView.FreezeRows(1);
+    }
+
+    private static void ApplyMonthlyThresholdFills(IXLWorksheet sheet, int row, decimal difference, decimal scrapPercent)
+    {
+        ApplyThresholdFill(sheet.Cell(row, 5), Math.Abs(difference),
+            value => value < 0.8m ? "#f4cccc" : value >= 1m ? "#92d050" : "#00b0f0");
+        ApplyThresholdFill(sheet.Cell(row, 7), Math.Abs(scrapPercent),
+            value => value > 0.025m ? "#f4cccc" : value <= 0.015m ? "#92d050" : "#00b0f0");
     }
 
     private static void WriteManualSheet(IXLWorksheet sheet, IReadOnlyList<ManualEntry> entries)
