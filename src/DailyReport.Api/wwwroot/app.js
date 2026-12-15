@@ -624,7 +624,6 @@ function renderRows() {
       tableRow.append(cell);
     }
     rowsBody.append(tableRow);
-    }
     if (selectedSheet === "monthly" && division) {
       const nextRow = displayRows[rowIndex + 1];
       const nextConfig = nextRow ? workplaceConfig.find(entry => entry.workplaceName.toLocaleLowerCase() === String(nextRow.workplace ?? "").toLocaleLowerCase()) : null;
@@ -644,6 +643,7 @@ function renderRows() {
         }
         rowsBody.append(subtotal);
       }
+    }
     }
   }
   if (selectedSheet.startsWith("day:") && displayRows.length) {
