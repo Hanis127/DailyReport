@@ -562,38 +562,27 @@ function renderRows() {
       return workplaceConfig.find(item => item.workplaceName.toLocaleLowerCase() === name)?.divisionName ?? null;
     };
     let activeDivision = null;
-    let divisionRows = [];
-    let activeDivisionRow = null;
-    const writeDivisionTotals = () => {
-      if (selectedSheet !== "monthly" || !activeDivisionRow || !divisionRows.length) return;
-      columns.forEach(([, key], index) => {
-        const cell = activeDivisionRow.cells[index];
-        if (key === "target") cell.textContent = formatNumber(sum(divisionRows, "target"));
-        else if (key === "output") cell.textContent = formatNumber(sum(divisionRows.filter(item => !item.noMesShift), "output"));
-      });
-    };
+    const divisionRowsFor = division => displayRows.filter(item => getDivision(item) === division);
 
     for (const row of displayRows) {
       const workplaceName = String(row.workplace ?? row.unitName ?? "");
       const division = getDivision(row);
       if (division !== activeDivision) {
-        writeDivisionTotals();
-        divisionRows = [];
         activeDivision = division;
-        activeDivisionRow = null;
         if (division) {
+          const divisionRows = selectedSheet === "monthly" ? divisionRowsFor(division) : [];
           const divisionRow = document.createElement("tr");
           divisionRow.className = "workplace-division-row";
           columns.forEach(([, key], index) => {
             const cell = document.createElement("td");
             if (index === 0) cell.textContent = division;
+            else if (selectedSheet === "monthly" && key === "target") cell.textContent = formatNumber(sum(divisionRows, "target"));
+            else if (selectedSheet === "monthly" && key === "output") cell.textContent = formatNumber(sum(divisionRows.filter(item => !item.noMesShift), "output"));
             divisionRow.append(cell);
           });
           rowsBody.append(divisionRow);
-          activeDivisionRow = divisionRow;
         }
       }
-      if (selectedSheet === "monthly" && division) divisionRows.push(row);
 
       const tableRow = document.createElement("tr");
       if (selectedSheet.startsWith("day:")) {
@@ -645,7 +634,6 @@ function renderRows() {
       }
       rowsBody.append(tableRow);
     }
-    writeDivisionTotals();
   }
   if (selectedSheet.startsWith("day:") && displayRows.length) {
     const totalRow = document.createElement("tr");
