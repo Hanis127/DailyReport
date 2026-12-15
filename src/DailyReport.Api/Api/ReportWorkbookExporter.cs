@@ -135,7 +135,7 @@ public static class ReportWorkbookExporter
         range.Style.Font.Bold = true;
         range.Style.Font.Italic = true;
         range.Style.Fill.BackgroundColor = XLColor.FromHtml("#d7dce4");
-        range.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        range.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
         range.Style.Border.TopBorder = XLBorderStyleValues.Medium;
         range.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
     }
@@ -240,13 +240,21 @@ public static class ReportWorkbookExporter
         decimal totalBadmark = 0m;
 
         string? lastDivision = null;
+        decimal divisionTarget = 0m;
+        decimal divisionOutput = 0m;
         foreach (var config in workplaceConfig)
         {
             var workplace = config.WorkplaceName;
             if (!string.IsNullOrWhiteSpace(config.DivisionName) && config.DivisionName != lastDivision)
             {
-                WriteDivisionHeader(sheet, rowIndex++, config.DivisionName, MonthlyHeaders.Length);
+                if (!string.IsNullOrWhiteSpace(lastDivision))
+                {
+                    WriteValues(sheet, rowIndex++, [lastDivision + " Total", divisionTarget, null, divisionOutput]);
+                }
                 lastDivision = config.DivisionName;
+                divisionTarget = 0m;
+                divisionOutput = 0m;
+                WriteDivisionHeader(sheet, rowIndex++, config.DivisionName, MonthlyHeaders.Length);
             }
             if (workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase))
             {
@@ -270,6 +278,8 @@ public static class ReportWorkbookExporter
                 totalOutput += output;
                 totalScrap += scrap;
                 totalBadmark += badmark;
+                divisionTarget += target;
+                divisionOutput += output;
                 rowIndex++;
                 continue;
             }
@@ -304,8 +314,13 @@ public static class ReportWorkbookExporter
             totalOutput += okPcs;
             totalScrap += scrapPcs;
             totalBadmark += badmarkPcs;
+            divisionTarget += targetPcs;
+            divisionOutput += okPcs;
             rowIndex++;
         }
+
+        if (!string.IsNullOrWhiteSpace(lastDivision))
+            WriteValues(sheet, rowIndex++, [lastDivision + " Total", divisionTarget, null, divisionOutput]);
 
         WriteValues(sheet, rowIndex, [
             "Total", null, null, totalOutput, null, totalScrap, null, totalBadmark,
