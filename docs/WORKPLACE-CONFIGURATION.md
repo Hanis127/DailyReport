@@ -28,7 +28,7 @@ A Workplace is eligible for a report date when all of the following are true:
 
 For daily sheets, resolve Division and display order against the individual report date. For a monthly summary, resolve them as of the first day of the selected month. Layout periods should therefore begin on the first day of a month when the entire monthly summary is expected to use one grouping. A null `DivisionName` means render one continuous list without Division headings.
 
-The API/export implementation must use one shared configuration/read model so the browser report and Excel workbook cannot diverge. Unknown MES Workplace names must remain excluded until explicitly configured.
+The API/export implementation uses one shared SQL configuration reader so the browser report and Excel workbook cannot diverge. The API exposes the selected month's configuration at `/api/workplaces/{year}/{month}`. The report endpoint filters MES rows to configured names and returns them in configured order; the browser uses the same response for daily/monthly rows, search, and target list. Excel daily, monthly, Data, and target sheets use the same configured Workplace list and order. Unknown MES Workplace names remain excluded until explicitly configured.
 
 ## Historical seed data
 
