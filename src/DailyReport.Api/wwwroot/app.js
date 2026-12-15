@@ -558,26 +558,28 @@ function renderRows() {
   if (!displayRows.length) renderPlaceholder(reportRows.length ? "No rows match the selected sheet or filter." : "No MES records for this date.");
   else {
     const getDivision = row => {
-      const name = String(row.workplace ?? row.unitName ?? "").toLocaleLowerCase();
-      return workplaceConfig.find(item => item.workplaceName.toLocaleLowerCase() === name)?.divisionName ?? null;
+      const name = String(row.workplace ?? row.unitName ?? "").trim().toLocaleLowerCase();
+      return workplaceConfig.find(item => String(item.workplaceName ?? "").trim().toLocaleLowerCase() === name)?.divisionName ?? null;
     };
     let activeDivision = null;
     const divisionRowsFor = division => displayRows.filter(item => getDivision(item) === division);
 
     for (const row of displayRows) {
-      const workplaceName = String(row.workplace ?? row.unitName ?? "");
       const division = getDivision(row);
       if (division !== activeDivision) {
         activeDivision = division;
         if (division) {
-          const divisionRows = selectedSheet === "monthly" ? divisionRowsFor(division) : [];
+          // Show piece subtotals on both daily and monthly production sheets.
+          // Data/target reference sheets do not use these production totals.
+          const showDivisionTotals = selectedSheet.startsWith("day:") || selectedSheet === "monthly";
+          const divisionRows = showDivisionTotals ? divisionRowsFor(division) : [];
           const divisionRow = document.createElement("tr");
           divisionRow.className = "workplace-division-row";
           columns.forEach(([, key], index) => {
             const cell = document.createElement("td");
             if (index === 0) cell.textContent = division;
-            else if (selectedSheet === "monthly" && key === "target") cell.textContent = formatNumber(sum(divisionRows, "target"));
-            else if (selectedSheet === "monthly" && key === "output") cell.textContent = formatNumber(sum(divisionRows.filter(item => !item.noMesShift), "output"));
+            else if (showDivisionTotals && key === "target") cell.textContent = formatNumber(sum(divisionRows, "target"));
+            else if (showDivisionTotals && key === "output") cell.textContent = formatNumber(sum(divisionRows.filter(item => !item.noMesShift), "output"));
             divisionRow.append(cell);
           });
           rowsBody.append(divisionRow);
