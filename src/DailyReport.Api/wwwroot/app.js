@@ -557,94 +557,97 @@ function renderRows() {
   rowsHead.append(header);
   if (!displayRows.length) renderPlaceholder(reportRows.length ? "No rows match the selected sheet or filter." : "No MES records for this date.");
   else {
-    let lastDivision = Symbol("none");
-    for (let rowIndex = 0; rowIndex < displayRows.length; rowIndex++) {
-    const row = displayRows[rowIndex];
-    const workplaceName = String(row.workplace ?? row.unitName ?? "");
-    const config = workplaceConfig.find(item => item.workplaceName.toLocaleLowerCase() === workplaceName.toLocaleLowerCase());
-    const division = config?.divisionName ?? null;
-    if (division && division !== lastDivision) {
-      const divisionRow = document.createElement("tr");
-      divisionRow.className = "workplace-division-row";
-      columns.forEach(([, key], index) => {
-        const cell = document.createElement("td");
-        if (index === 0) cell.textContent = division;
-        else cell.textContent = "";
-        divisionRow.append(cell);
-      });
-      rowsBody.append(divisionRow);
-    }
-    lastDivision = division;
-    const tableRow = document.createElement("tr");
-    if (selectedSheet.startsWith("day:")) {
-      if (row.workplace === "100% Check") tableRow.classList.add("row-manual-mes");
-      else if (row.workplace === "BG Press 1") tableRow.classList.add("row-fieldclient");
-      else if (row.noMesShift) tableRow.classList.add("row-no-mes");
-    } else if (selectedSheet === "monthly") {
-      if (row.manualEntry) tableRow.classList.add("monthly-row-manual");
-      if (row.workplace === "BG Press 1") tableRow.classList.add("monthly-row-fieldclient");
-      else if (row.noMesShift) tableRow.classList.add("monthly-row-no-mes");
-    }
-    for (const [, key] of columns) {
-      const value = row[key];
-      const formatted = ["scrapPercent", "yield", "grossOee", "grossQ", "grossR", "grossA", "netA", "netOee"].includes(key)
-        ? formatPercent(value, key === "scrapPercent" ? 1 : 2)
-        : ["target", "difference", "targetOee", "targetQ", "targetR", "targetA"].includes(key)
-          ? (key === "target" ? formatNumber(value) : formatPercent(value, key === "difference" ? 1 : 2))
-        : ["shifts", "output", "scrap", "badmark", "shiftsTarget", "shiftsCount", "totalOutput", "totalRejected", "totalBadmark"].includes(key)
-          ? (selectedSheet === "monthly" && key === "output" && typeof value === "string" ? value : formatNumber(value, key.toLowerCase().includes("shift") ? 1 : 0))
-          : key === "planDate" ? dateLabel(dateKey(value)) : value;
-      const cell = makeCell(formatted, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric");
+    const getDivision = row => {
+      const name = String(row.workplace ?? row.unitName ?? "").toLocaleLowerCase();
+      return workplaceConfig.find(item => item.workplaceName.toLocaleLowerCase() === name)?.divisionName ?? null;
+    };
+    let activeDivision = null;
+    let divisionRows = [];
+    const appendDivisionSubtotal = division => {
+      if (selectedSheet !== "monthly" || !division || !divisionRows.length) return;
+      const subtotal = document.createElement("tr");
+      subtotal.className = "division-subtotal-row";
+      for (const [, key] of columns) {
+        let value = "";
+        if (key === "workplace") value = division + " Total";
+        else if (key === "target") value = formatNumber(sum(divisionRows, "target"));
+        else if (key === "output") value = formatNumber(sum(divisionRows.filter(item => !item.noMesShift), "output"));
+        subtotal.append(makeCell(value, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric"));
+      }
+      rowsBody.append(subtotal);
+    };
+
+    for (const row of displayRows) {
+      const workplaceName = String(row.workplace ?? row.unitName ?? "");
+      const division = getDivision(row);
+      if (division !== activeDivision) {
+        appendDivisionSubtotal(activeDivision);
+        divisionRows = [];
+        activeDivision = division;
+        if (division) {
+          const divisionRow = document.createElement("tr");
+          divisionRow.className = "workplace-division-row";
+          columns.forEach(([, key], index) => {
+            const cell = document.createElement("td");
+            if (index === 0) cell.textContent = division;
+            divisionRow.append(cell);
+          });
+          rowsBody.append(divisionRow);
+        }
+      }
+      if (selectedSheet === "monthly" && division) divisionRows.push(row);
+
+      const tableRow = document.createElement("tr");
       if (selectedSheet.startsWith("day:")) {
-        applyDailyConditionalFormatting(cell, key, row);
-        if (key === "workplace" && row.part !== "Není naplánována směna v MES") cell.classList.add("cf-workplace-orange");
-        if (key === "workplace" && row.manualEntry) {
-          const edit=document.createElement("button"); edit.type="button"; edit.className="manual-entry-edit"; edit.textContent=tr("Enter values"); edit.title="Edit manual production data";
-          edit.addEventListener("click",event=>{event.stopPropagation();openManualEntry(selectedSheet.slice(4),manualEntries.get(manualEntryKey(selectedSheet.slice(4))));});
-          cell.append(edit);
-        }
+        if (row.workplace === "100% Check") tableRow.classList.add("row-manual-mes");
+        else if (row.workplace === "BG Press 1") tableRow.classList.add("row-fieldclient");
+        else if (row.noMesShift) tableRow.classList.add("row-no-mes");
       } else if (selectedSheet === "monthly") {
-        if (key === "workplace") cell.classList.add("cf-workplace-orange");
-        if (key === "output" && row.noMesShift) cell.classList.add("cf-grey");
-        if (key === "difference" && value !== null) {
-          const ratio = Math.abs(value);
-          cell.classList.add(ratio < 0.8 ? "cf-red" : ratio >= 1 ? "cf-green" : "cf-blue");
-        }
-        if (key === "scrapPercent" && value !== null) {
-          const ratio = Math.abs(value);
-          cell.classList.add(ratio > 0.025 ? "cf-red" : ratio <= 0.015 ? "cf-green" : "cf-blue");
-        }
+        if (row.manualEntry) tableRow.classList.add("monthly-row-manual");
+        if (row.workplace === "BG Press 1") tableRow.classList.add("monthly-row-fieldclient");
+        else if (row.noMesShift) tableRow.classList.add("monthly-row-no-mes");
       }
-      if (noteFields[key] && (selectedSheet.startsWith("day:") || selectedSheet === "monthly")) {
-        const address = selectedSheet.startsWith("day:")
-          ? currentNoteAddress(selectedSheet.slice(4), row.workplace, noteFields[key])
-          : { reportYear: workbookYear, reportMonth: workbookMonth, reportDate: null, workplaceKey: row.workplace, fieldKey: noteFields[key], scopeKey: "monthly" };
-        addCellNoteControl(cell, address);
-      }
-      tableRow.append(cell);
-    }
-    rowsBody.append(tableRow);
-    if (selectedSheet === "monthly" && division) {
-      const nextRow = displayRows[rowIndex + 1];
-      const nextConfig = nextRow ? workplaceConfig.find(entry => entry.workplaceName.toLocaleLowerCase() === String(nextRow.workplace ?? "").toLocaleLowerCase()) : null;
-      if (!nextRow || nextConfig?.divisionName !== division) {
-        const divisionRows = displayRows.filter(item => {
-          const itemConfig = workplaceConfig.find(entry => entry.workplaceName.toLocaleLowerCase() === String(item.workplace ?? "").toLocaleLowerCase());
-          return itemConfig?.divisionName === division;
-        });
-        const subtotal = document.createElement("tr");
-        subtotal.className = "division-subtotal-row";
-        for (const [, key] of columns) {
-          let value = "";
-          if (key === "workplace") value = division + " Total";
-          else if (key === "target") value = formatNumber(sum(divisionRows, "target"));
-          else if (key === "output") value = formatNumber(sum(divisionRows.filter(item => !item.noMesShift), "output"));
-          subtotal.append(makeCell(value, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric"));
+      for (const [, key] of columns) {
+        const value = row[key];
+        const formatted = ["scrapPercent", "yield", "grossOee", "grossQ", "grossR", "grossA", "netA", "netOee"].includes(key)
+          ? formatPercent(value, key === "scrapPercent" ? 1 : 2)
+          : ["target", "difference", "targetOee", "targetQ", "targetR", "targetA"].includes(key)
+            ? (key === "target" ? formatNumber(value) : formatPercent(value, key === "difference" ? 1 : 2))
+          : ["shifts", "output", "scrap", "badmark", "shiftsTarget", "shiftsCount", "totalOutput", "totalRejected", "totalBadmark"].includes(key)
+            ? (selectedSheet === "monthly" && key === "output" && typeof value === "string" ? value : formatNumber(value, key.toLowerCase().includes("shift") ? 1 : 0))
+            : key === "planDate" ? dateLabel(dateKey(value)) : value;
+        const cell = makeCell(formatted, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric");
+        if (selectedSheet.startsWith("day:")) {
+          applyDailyConditionalFormatting(cell, key, row);
+          if (key === "workplace" && row.part !== "Není naplánována směna v MES") cell.classList.add("cf-workplace-orange");
+          if (key === "workplace" && row.manualEntry) {
+            const edit=document.createElement("button"); edit.type="button"; edit.className="manual-entry-edit"; edit.textContent=tr("Enter values"); edit.title="Edit manual production data";
+            edit.addEventListener("click",event=>{event.stopPropagation();openManualEntry(selectedSheet.slice(4),manualEntries.get(manualEntryKey(selectedSheet.slice(4))));});
+            cell.append(edit);
+          }
+        } else if (selectedSheet === "monthly") {
+          if (key === "workplace") cell.classList.add("cf-workplace-orange");
+          if (key === "output" && row.noMesShift) cell.classList.add("cf-grey");
+          if (key === "difference" && value !== null) {
+            const ratio = Math.abs(value);
+            cell.classList.add(ratio < 0.8 ? "cf-red" : ratio >= 1 ? "cf-green" : "cf-blue");
+          }
+          if (key === "scrapPercent" && value !== null) {
+            const ratio = Math.abs(value);
+            cell.classList.add(ratio > 0.025 ? "cf-red" : ratio <= 0.015 ? "cf-green" : "cf-blue");
+          }
         }
-        rowsBody.append(subtotal);
+        if (noteFields[key] && (selectedSheet.startsWith("day:") || selectedSheet === "monthly")) {
+          const address = selectedSheet.startsWith("day:")
+            ? currentNoteAddress(selectedSheet.slice(4), row.workplace, noteFields[key])
+            : { reportYear: workbookYear, reportMonth: workbookMonth, reportDate: null, workplaceKey: row.workplace, fieldKey: noteFields[key], scopeKey: "monthly" };
+          addCellNoteControl(cell, address);
+        }
+        tableRow.append(cell);
       }
+      rowsBody.append(tableRow);
     }
-    }
+    appendDivisionSubtotal(activeDivision);
   }
   if (selectedSheet.startsWith("day:") && displayRows.length) {
     const totalRow = document.createElement("tr");
