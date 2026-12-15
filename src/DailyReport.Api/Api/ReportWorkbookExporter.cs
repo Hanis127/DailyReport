@@ -9,14 +9,6 @@ namespace DailyReport.Api.Api;
 /// </summary>
 public static class ReportWorkbookExporter
 {
-    private static readonly string[] Workplaces =
-    [
-        "Slitter", "Multichamfering machine 1", "Multichamfering machine 3",
-        "Press 1", "Press 3", "Bihler 3C", "Bihler 4D", "5B Line", "8A Line",
-        "Chamfering 1", "Chamfering 2", "Welding", "Assembly", "Assembly 2",
-        "BG CNC 1", "BG Press 1", "100% Check"
-    ];
-
     private static readonly string[] DailyHeaders =
     [
         "Workplace", "Target OK pcs", "Sh.", "Part No.", "MES OK pcs.",
@@ -106,7 +98,8 @@ public static class ReportWorkbookExporter
         int month,
         IReadOnlyList<MesDailyReportRow> mesRows,
         IReadOnlyList<ManualEntry> manualEntries,
-        IReadOnlyList<CellNote> cellNotes)
+        IReadOnlyList<CellNote> cellNotes,
+        IReadOnlyList<WorkplaceConfigEntry> workplaceConfig)
     {
         using var workbook = new XLWorkbook();
         var manualByDate = manualEntries
@@ -119,24 +112,37 @@ public static class ReportWorkbookExporter
         {
             var date = new DateOnly(year, month, day);
             var sheet = workbook.Worksheets.Add(date.ToString("dd.MM.yyyy"));
-            WriteDailySheet(sheet, date, mesRows, manualByDate.GetValueOrDefault(date));
-            AddDailyCellNotes(sheet, date, cellNotes);
+            WriteDailySheet(sheet, date, mesRows, manualByDate.GetValueOrDefault(date), workplaceConfig);
+            AddDailyCellNotes(sheet, date, cellNotes, workplaceConfig);
         }
 
         var monthlySheet = workbook.Worksheets.Add("Měsíční");
-        WriteMonthlySheet(monthlySheet, mesRows, manualEntries);
+        WriteMonthlySheet(monthlySheet, mesRows, manualEntries, workplaceConfig);
         AddMonthlyCellNotes(monthlySheet, cellNotes);
         WriteManualSheet(workbook.Worksheets.Add("Ruční_zadání"), manualEntries);
         WriteDataSheet(workbook.Worksheets.Add("Data"), mesRows);
-        WriteTargetsSheet(workbook.Worksheets.Add("nové_targety"));
+        WriteTargetsSheet(workbook.Worksheets.Add("nové_targety"), workplaceConfig);
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
         return stream.ToArray();
     }
 
+    private static void WriteDivisionHeader(IXLWorksheet sheet, int rowIndex, string divisionName, int columns)
+    {
+        WriteValues(sheet, rowIndex, [divisionName]);
+        var range = sheet.Range(rowIndex, 1, rowIndex, columns);
+        range.Style.Font.Bold = true;
+        range.Style.Font.Italic = true;
+        range.Style.Fill.BackgroundColor = XLColor.FromHtml("#d7dce4");
+        range.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        range.Style.Border.TopBorder = XLBorderStyleValues.Medium;
+        range.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+    }
+
     private static void WriteDailySheet(IXLWorksheet sheet, DateOnly date,
-        IReadOnlyList<MesDailyReportRow> mesRows, ManualEntry? manual)
+        IReadOnlyList<MesDailyReportRow> mesRows, ManualEntry? manual,
+        IReadOnlyList<WorkplaceConfigEntry> workplaceConfig)
     {
         if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
             sheet.TabColor = XLColor.FromHtml("#2874bd");
@@ -152,8 +158,15 @@ public static class ReportWorkbookExporter
         decimal targetTotal = 0m;
         decimal outputTotal = 0m;
 
-        foreach (var workplace in Workplaces)
+        string? lastDivision = null;
+        foreach (var config in workplaceConfig)
         {
+            var workplace = config.WorkplaceName;
+            if (!string.IsNullOrWhiteSpace(config.DivisionName) && config.DivisionName != lastDivision)
+            {
+                WriteDivisionHeader(sheet, rowIndex++, config.DivisionName, DailyHeaders.Length);
+                lastDivision = config.DivisionName;
+            }
             dayRows.TryGetValue(workplace, out var mes);
             TargetByWorkplace.TryGetValue(workplace, out var targets);
             var target = workplace == "100% Check" ? manual?.TargetOkPieces : mes?.ShiftsTarget;
@@ -207,13 +220,14 @@ public static class ReportWorkbookExporter
     }
 
     private static void WriteMonthlySheet(IXLWorksheet sheet,
-        IReadOnlyList<MesDailyReportRow> mesRows, IReadOnlyList<ManualEntry> manualEntries)
+        IReadOnlyList<MesDailyReportRow> mesRows, IReadOnlyList<ManualEntry> manualEntries,
+        IReadOnlyList<WorkplaceConfigEntry> workplaceConfig)
     {
         sheet.TabColor = XLColor.FromHtml("#ed7d31");
         WriteHeader(sheet, MonthlyHeaders, 1);
 
         var groupedRows = mesRows
-            .Where(row => Workplaces.Contains(row.UnitName, StringComparer.OrdinalIgnoreCase))
+            .Where(row => workplaceConfig.Any(item => item.WorkplaceName.Equals(row.UnitName, StringComparison.OrdinalIgnoreCase)))
             .GroupBy(row => row.UnitName, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
         var manual = manualEntries
@@ -225,8 +239,15 @@ public static class ReportWorkbookExporter
         decimal totalScrap = 0m;
         decimal totalBadmark = 0m;
 
-        foreach (var workplace in Workplaces)
+        string? lastDivision = null;
+        foreach (var config in workplaceConfig)
         {
+            var workplace = config.WorkplaceName;
+            if (!string.IsNullOrWhiteSpace(config.DivisionName) && config.DivisionName != lastDivision)
+            {
+                WriteDivisionHeader(sheet, rowIndex++, config.DivisionName, MonthlyHeaders.Length);
+                lastDivision = config.DivisionName;
+            }
             if (workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase))
             {
                 if (manual.Length == 0)
@@ -416,12 +437,13 @@ public static class ReportWorkbookExporter
         sheet.SheetView.FreezeRows(1);
     }
 
-    private static void WriteTargetsSheet(IXLWorksheet sheet)
+    private static void WriteTargetsSheet(IXLWorksheet sheet, IReadOnlyList<WorkplaceConfigEntry> workplaceConfig)
     {
         string[] headers = ["Line", "Target Gross OEE", "Gross OEE", "Target Gross Q", "Gross Q", "Target Gross R", "Gross R", "Target Gross A", "Gross A"];
         WriteHeader(sheet, headers);
         var row = 2;
-        foreach (var target in KpiTargets)
+        var configuredNames = workplaceConfig.Select(item => item.WorkplaceName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var target in KpiTargets.Where(target => configuredNames.Contains(target.Workplace)))
         {
             WriteValues(sheet, row++, [
                 target.Workplace, target.TargetOee, target.GrossOee, target.TargetQ,
@@ -436,7 +458,7 @@ public static class ReportWorkbookExporter
         sheet.SheetView.FreezeRows(1);
     }
 
-    private static void AddDailyCellNotes(IXLWorksheet sheet, DateOnly date, IReadOnlyList<CellNote> notes)
+    private static void AddDailyCellNotes(IXLWorksheet sheet, DateOnly date, IReadOnlyList<CellNote> notes, IReadOnlyList<WorkplaceConfigEntry> workplaceConfig)
     {
         var columns = new Dictionary<string, int>(StringComparer.Ordinal)
         {
@@ -451,8 +473,8 @@ public static class ReportWorkbookExporter
         {
             if (!columns.TryGetValue(note.Address.FieldKey, out var column))
                 continue;
-            var workplaceIndex = Array.FindIndex(Workplaces, name =>
-                name.Equals(note.Address.WorkplaceKey, StringComparison.OrdinalIgnoreCase));
+            var workplaceIndex = workplaceConfig.ToList().FindIndex(item =>
+                item.WorkplaceName.Equals(note.Address.WorkplaceKey, StringComparison.OrdinalIgnoreCase));
             if (workplaceIndex < 0)
                 continue;
 
