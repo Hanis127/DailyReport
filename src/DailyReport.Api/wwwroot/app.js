@@ -565,10 +565,12 @@ function renderRows() {
     if (division && division !== lastDivision) {
       const divisionRow = document.createElement("tr");
       divisionRow.className = "workplace-division-row";
-      const divisionCell = document.createElement("td");
-      divisionCell.colSpan = columns.length;
-      divisionCell.textContent = division;
-      divisionRow.append(divisionCell);
+      columns.forEach(([, key], index) => {
+        const cell = document.createElement("td");
+        if (index === 0) cell.textContent = division;
+        else cell.textContent = "";
+        divisionRow.append(cell);
+      });
       rowsBody.append(divisionRow);
     }
     lastDivision = division;
@@ -621,6 +623,25 @@ function renderRows() {
       tableRow.append(cell);
     }
     rowsBody.append(tableRow);
+    }
+    if (selectedSheet === "monthly") {
+      const currentDivision = lastDivision;
+      if (currentDivision) {
+        const divisionRows = displayRows.filter(item => {
+          const itemConfig = workplaceConfig.find(entry => entry.workplaceName.toLocaleLowerCase() === String(item.workplace ?? "").toLocaleLowerCase());
+          return itemConfig?.divisionName === currentDivision;
+        });
+        const subtotal = document.createElement("tr");
+        subtotal.className = "division-subtotal-row";
+        for (const [, key] of columns) {
+          let value = "";
+          if (key === "workplace") value = currentDivision + " Total";
+          else if (key === "target") value = formatNumber(sum(divisionRows, "target"));
+          else if (key === "output") value = formatNumber(sum(divisionRows.filter(item => !item.noMesShift), "output"));
+          subtotal.append(makeCell(value, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric"));
+        }
+        rowsBody.append(subtotal);
+      }
     }
   }
   if (selectedSheet.startsWith("day:") && displayRows.length) {
