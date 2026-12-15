@@ -558,7 +558,8 @@ function renderRows() {
   if (!displayRows.length) renderPlaceholder(reportRows.length ? "No rows match the selected sheet or filter." : "No MES records for this date.");
   else {
     let lastDivision = Symbol("none");
-    for (const row of displayRows) {
+    for (let rowIndex = 0; rowIndex < displayRows.length; rowIndex++) {
+    const row = displayRows[rowIndex];
     const workplaceName = String(row.workplace ?? row.unitName ?? "");
     const config = workplaceConfig.find(item => item.workplaceName.toLocaleLowerCase() === workplaceName.toLocaleLowerCase());
     const division = config?.divisionName ?? null;
@@ -624,18 +625,19 @@ function renderRows() {
     }
     rowsBody.append(tableRow);
     }
-    if (selectedSheet === "monthly") {
-      const currentDivision = lastDivision;
-      if (currentDivision) {
+    if (selectedSheet === "monthly" && division) {
+      const nextRow = displayRows[rowIndex + 1];
+      const nextConfig = nextRow ? workplaceConfig.find(entry => entry.workplaceName.toLocaleLowerCase() === String(nextRow.workplace ?? "").toLocaleLowerCase()) : null;
+      if (!nextRow || nextConfig?.divisionName !== division) {
         const divisionRows = displayRows.filter(item => {
           const itemConfig = workplaceConfig.find(entry => entry.workplaceName.toLocaleLowerCase() === String(item.workplace ?? "").toLocaleLowerCase());
-          return itemConfig?.divisionName === currentDivision;
+          return itemConfig?.divisionName === division;
         });
         const subtotal = document.createElement("tr");
         subtotal.className = "division-subtotal-row";
         for (const [, key] of columns) {
           let value = "";
-          if (key === "workplace") value = currentDivision + " Total";
+          if (key === "workplace") value = division + " Total";
           else if (key === "target") value = formatNumber(sum(divisionRows, "target"));
           else if (key === "output") value = formatNumber(sum(divisionRows.filter(item => !item.noMesShift), "output"));
           subtotal.append(makeCell(value, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric"));
