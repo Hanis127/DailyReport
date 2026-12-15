@@ -608,7 +608,7 @@ function renderRows() {
         const cell = makeCell(formatted, ["workplace", "unitName"].includes(key) ? "workplace" : "numeric");
         if (selectedSheet.startsWith("day:")) {
           applyDailyConditionalFormatting(cell, key, row);
-          if (key === "workplace" && row.part !== "Není naplánována směna v MES") cell.classList.add("cf-workplace-orange");
+          if (key === "workplace" && (!row.noMesShift || row.manualEntry)) cell.classList.add("cf-workplace-orange");
           if (key === "workplace" && row.manualEntry) {
             const edit=document.createElement("button"); edit.type="button"; edit.className="manual-entry-edit"; edit.textContent=tr("Enter values"); edit.title="Edit manual production data";
             edit.addEventListener("click",event=>{event.stopPropagation();openManualEntry(selectedSheet.slice(4),manualEntries.get(manualEntryKey(selectedSheet.slice(4))));});
