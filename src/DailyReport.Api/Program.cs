@@ -21,6 +21,7 @@ builder.Services.AddHealthChecks()
 builder.Services.Configure<MesReportOptions>(
     builder.Configuration.GetSection(MesReportOptions.SectionName));
 builder.Services.AddScoped<IMesReportReader, SqlMesReportReader>();
+builder.Services.AddScoped<IWorkplaceConfigReader, SqlWorkplaceConfigReader>();
 builder.Services.AddScoped<IManualEntryStore, SqlManualEntryStore>();
 builder.Services.AddScoped<ICellNoteStore, SqlCellNoteStore>();
 
@@ -55,6 +56,7 @@ app.MapGet("/api/reports/{year:int}/{month:int}", async (
     int month,
     IOptions<MesReportOptions> options,
     IMesReportReader reportReader,
+    IWorkplaceConfigReader workplaceConfigReader,
     CancellationToken cancellationToken) =>
 {
     if (year is < 2000 or > 2100 || month is < 1 or > 12)
@@ -74,7 +76,23 @@ app.MapGet("/api/reports/{year:int}/{month:int}", async (
     }
 
     var rows = await reportReader.ReadMonthAsync(year, month, cancellationToken);
-    return Results.Ok(rows);
+    var workplaces = await workplaceConfigReader.ReadMonthAsync(year, month, cancellationToken);
+    var order = workplaces.Select((item, index) => new { item.WorkplaceName, index })
+        .ToDictionary(item => item.WorkplaceName, item => item.index, StringComparer.OrdinalIgnoreCase);
+    var configuredRows = rows
+        .Where(row => order.ContainsKey(row.UnitName))
+        .OrderBy(row => order[row.UnitName])
+        .ThenBy(row => row.PlanDate)
+        .ToArray();
+    return Results.Ok(configuredRows);
+});
+
+app.MapGet("/api/workplaces/{year:int}/{month:int}", async (
+    int year, int month, IWorkplaceConfigReader reader, CancellationToken cancellationToken) =>
+{
+    if (year is < 2000 or > 2100 || month is < 1 or > 12)
+        return Results.BadRequest(new { error = "Report year or month is outside the supported range." });
+    return Results.Ok(await reader.ReadMonthAsync(year, month, cancellationToken));
 });
 
 app.MapReportInputEndpoints();
