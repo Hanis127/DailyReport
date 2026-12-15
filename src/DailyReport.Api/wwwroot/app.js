@@ -556,7 +556,22 @@ function renderRows() {
   }
   rowsHead.append(header);
   if (!displayRows.length) renderPlaceholder(reportRows.length ? "No rows match the selected sheet or filter." : "No MES records for this date.");
-  else for (const row of displayRows) {
+  else {
+    let lastDivision = Symbol("none");
+    for (const row of displayRows) {
+    const workplaceName = String(row.workplace ?? row.unitName ?? "");
+    const config = workplaceConfig.find(item => item.workplaceName.toLocaleLowerCase() === workplaceName.toLocaleLowerCase());
+    const division = config?.divisionName ?? null;
+    if (division && division !== lastDivision) {
+      const divisionRow = document.createElement("tr");
+      divisionRow.className = "workplace-division-row";
+      const divisionCell = document.createElement("td");
+      divisionCell.colSpan = columns.length;
+      divisionCell.textContent = division;
+      divisionRow.append(divisionCell);
+      rowsBody.append(divisionRow);
+    }
+    lastDivision = division;
     const tableRow = document.createElement("tr");
     if (selectedSheet.startsWith("day:")) {
       if (row.workplace === "100% Check") tableRow.classList.add("row-manual-mes");
@@ -606,6 +621,7 @@ function renderRows() {
       tableRow.append(cell);
     }
     rowsBody.append(tableRow);
+    }
   }
   if (selectedSheet.startsWith("day:") && displayRows.length) {
     const totalRow = document.createElement("tr");
