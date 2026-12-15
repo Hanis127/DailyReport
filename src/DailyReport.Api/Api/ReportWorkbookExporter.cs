@@ -128,6 +128,18 @@ public static class ReportWorkbookExporter
         return stream.ToArray();
     }
 
+    private static void WriteDivisionHeader(IXLWorksheet sheet, int rowIndex, string divisionName, int columns)
+    {
+        WriteValues(sheet, rowIndex, [divisionName]);
+        var range = sheet.Range(rowIndex, 1, rowIndex, columns);
+        range.Style.Font.Bold = true;
+        range.Style.Font.Italic = true;
+        range.Style.Fill.BackgroundColor = XLColor.FromHtml("#d7dce4");
+        range.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+        range.Style.Border.TopBorder = XLBorderStyleValues.Medium;
+        range.Style.Border.BottomBorder = XLBorderStyleValues.Thin;
+    }
+
     private static void WriteDailySheet(IXLWorksheet sheet, DateOnly date,
         IReadOnlyList<MesDailyReportRow> mesRows, ManualEntry? manual,
         IReadOnlyList<WorkplaceConfigEntry> workplaceConfig)
@@ -146,8 +158,15 @@ public static class ReportWorkbookExporter
         decimal targetTotal = 0m;
         decimal outputTotal = 0m;
 
-        foreach (var workplace in workplaceConfig.Select(item => item.WorkplaceName))
+        string? lastDivision = null;
+        foreach (var config in workplaceConfig)
         {
+            var workplace = config.WorkplaceName;
+            if (!string.IsNullOrWhiteSpace(config.DivisionName) && config.DivisionName != lastDivision)
+            {
+                WriteDivisionHeader(sheet, rowIndex++, config.DivisionName, DailyHeaders.Length);
+                lastDivision = config.DivisionName;
+            }
             dayRows.TryGetValue(workplace, out var mes);
             TargetByWorkplace.TryGetValue(workplace, out var targets);
             var target = workplace == "100% Check" ? manual?.TargetOkPieces : mes?.ShiftsTarget;
@@ -220,8 +239,15 @@ public static class ReportWorkbookExporter
         decimal totalScrap = 0m;
         decimal totalBadmark = 0m;
 
-        foreach (var workplace in workplaceConfig.Select(item => item.WorkplaceName))
+        string? lastDivision = null;
+        foreach (var config in workplaceConfig)
         {
+            var workplace = config.WorkplaceName;
+            if (!string.IsNullOrWhiteSpace(config.DivisionName) && config.DivisionName != lastDivision)
+            {
+                WriteDivisionHeader(sheet, rowIndex++, config.DivisionName, MonthlyHeaders.Length);
+                lastDivision = config.DivisionName;
+            }
             if (workplace.Equals("100% Check", StringComparison.OrdinalIgnoreCase))
             {
                 if (manual.Length == 0)
