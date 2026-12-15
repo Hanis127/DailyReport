@@ -386,9 +386,14 @@ td.cell-note-enabled:hover .cell-note-marker, td.cell-note-enabled:focus-within 
   color: #263445 !important;
   font-weight: 700;
   font-style: italic;
-  text-align: center;
+  text-align: left;
   border-top: 2px solid #222 !important;
   border-bottom: 1px solid #222 !important;
   padding-top: 4px;
   padding-bottom: 4px;
 }
+
+/* Division labels occupy the Workplace column; division totals emphasize Target and MES output. */
+#report-table tbody tr.workplace-division-row td:first-child { text-align: left !important; }
+#report-table tbody tr.division-subtotal-row td { background: #e9eef5 !important; font-weight: 750; border-top: 1px solid #8799b1; }
+#report-table tbody tr.division-subtotal-row td:first-child { background: #dce5f0 !important; color: #263d5e; }
