@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>DailyReport | Production report</title>
-  <link rel="stylesheet" href="/styles.css?v=20261211-7">
-  <script src="/app.js?v=20261215-5" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261217-4">
+  <script src="/app.js?v=20261217-6" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -16,21 +16,6 @@
   </header>
 
   <main class="page">
-    <section class="page-heading">
-      <div>
-        <p class="eyebrow" data-i18n>PRODUCTION REPORT</p>
-        <h2 id="page-title" data-i18n>Daily production report</h2>
-        <p class="muted" data-i18n>Excel-inspired monthly report · MES remains read-only; manual entries are stored separately.</p>
-      </div>
-      <div class="period-control">
-        <button id="previous-month" class="button-secondary month-step" type="button" aria-label="Previous month">‹</button>
-        <label for="report-month" data-i18n>Month</label>
-        <input id="report-month" type="month" min="2015-01">
-        <button id="next-month" class="button-secondary month-step" type="button" aria-label="Next month">›</button>
-        <button id="load-report" type="button" data-i18n>Load report</button>
-      </div>
-    </section>
-
     <section class="summary-strip" aria-label="Monthly totals" data-i18n-aria-label>
       <div><span class="summary-label">MES OK pcs.</span><strong id="total-output">—</strong></div>
       <div><span class="summary-label">Scrap</span><strong id="total-rejected">—</strong></div>
@@ -49,16 +34,23 @@
           <button id="export-source" class="button-secondary" type="button" disabled data-i18n>Download Excel</button>
           <label for="workplace-search" data-i18n>Find workplace</label>
           <input id="workplace-search" type="search" placeholder="Workplace…" data-i18n-placeholder autocomplete="off">
+          <div class="period-control">
+            <button id="previous-month" class="button-secondary month-step" type="button" aria-label="Previous month">‹</button>
+            <label for="report-month" data-i18n>Month</label>
+            <input id="report-month" type="month" min="2015-01">
+            <button id="next-month" class="button-secondary month-step" type="button" aria-label="Next month">›</button>
+            <button id="load-report" type="button" data-i18n>Load report</button>
+          </div>
           <button id="refresh-report" class="button-secondary" type="button" disabled data-i18n>Refresh</button>
         </div>
       </div>
 
       <div id="report-status" class="report-status" role="status" aria-live="polite">Loading current month…</div>
       <div id="report-legend" aria-label="Excel row and cell color legend" data-i18n-aria-label>
-        <span class="legend-item"><span class="legend-swatch legend-manual"></span><span data-i18n>MES not connected – manual entry in the table</span>
-        <span class="legend-item"><span class="legend-swatch legend-fieldclient"></span><span data-i18n>MES connected – manual entry in FieldClient</span>
-        <span class="legend-item"><span class="legend-swatch legend-no-mes"></span><span data-i18n>No shift scheduled in MES</span>
-        <span class="legend-item"><span class="legend-swatch legend-total"></span><span data-i18n>Line total / Workplace highlighted in orange</span>
+        <span class="legend-item"><span class="legend-swatch legend-manual"></span><span data-i18n>MES not connected – manual entry in the table</span></span>
+        <span class="legend-item"><span class="legend-swatch legend-fieldclient"></span><span data-i18n>MES connected – manual entry in FieldClient</span></span>
+        <span class="legend-item"><span class="legend-swatch legend-no-mes"></span><span data-i18n>No shift scheduled in MES</span></span>
+        <span class="legend-item"><span class="legend-swatch legend-total"></span><span data-i18n>Line total / Workplace highlighted in orange</span></span>
       </div>
       <div class="table-wrap">
         <table id="report-table">
@@ -113,6 +105,6 @@
       </form>
     </dialog>
   </main>
-  <footer class="app-footer" data-i18n>DailyReport · Internal application prototype</footer>
+  <footer class="app-footer"><span data-i18n>DailyReport · Internal application prototype</span><span class="app-footer-description" data-i18n>Excel-inspired monthly report · MES remains read-only; manual entries are stored separately.</span></footer>
 </body>
 </html>

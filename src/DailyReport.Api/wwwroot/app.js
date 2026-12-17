@@ -716,7 +716,6 @@ function columnName(index) {
 }
 function setHeading(heading, description) {
   document.querySelector("#report-heading").textContent = tr(heading);
-  document.querySelector("#page-title").textContent = tr(heading);
   caption.textContent = tr(description);
 }
 function renderPlaceholder(message) {
