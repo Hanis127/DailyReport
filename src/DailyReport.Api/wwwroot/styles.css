@@ -10,27 +10,27 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 .app-header {
-  min-height: 72px; background: #14243c; color: #fff; display: flex;
-  align-items: center; gap: 14px; padding: 0 30px;
+  min-height: 56px; background: #14243c; color: #fff; display: flex;
+  align-items: center; gap: 10px; padding: 0 22px;
 }
 .brand-mark {
-  width: 38px; height: 38px; display: grid; place-items: center;
-  border-radius: 9px; background: #3474c8; font-weight: 800; letter-spacing: -.04em;
+  width: 32px; height: 32px; display: grid; place-items: center;
+  border-radius: 8px; background: #3474c8; font-weight: 800; letter-spacing: -.04em;
 }
-.brand-copy h1 { margin: 0; font-size: 19px; letter-spacing: -.02em; }
-.brand-copy p { margin: 3px 0 0; font-size: 12px; color: #b7c5d9; }
+.brand-copy h1 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+.brand-copy p { margin: 2px 0 0; font-size: 11px; color: #b7c5d9; }
 .source-pill {
   margin-left: auto; border: 1px solid #42607f; border-radius: 20px;
   padding: 7px 12px; font-size: 12px; color: #d7e5f7;
 }
 .status-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #65d6a0; }
-.page { max-width: 1740px; margin: 0 auto; padding: 26px 26px 40px; }
-.page-heading { display: flex; justify-content: space-between; gap: 24px; align-items: end; margin-bottom: 20px; }
+.page { max-width: 1740px; margin: 0 auto; padding: 12px 26px 40px; }
+.page-heading { display: flex; justify-content: space-between; gap: 18px; align-items: end; margin-bottom: 12px; }
 .eyebrow { color: var(--blue); font-size: 11px; font-weight: 750; letter-spacing: .12em; margin: 0 0 8px; }
 h2 { font-size: 26px; letter-spacing: -.035em; margin: 0 0 7px; }
 .muted { color: var(--muted); font-size: 12px; margin: 0; line-height: 1.5; }
 .period-control, .toolbar-controls { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-.period-control { background: white; padding: 10px; border: 1px solid var(--line); border-radius: 9px; }
+.period-control { background: white; padding: 7px; border: 1px solid var(--line); border-radius: 9px; }
 label { font-size: 12px; color: #475569; font-weight: 650; }
 input, button { font: inherit; }
 input[type=month], input[type=search] {
