@@ -50,12 +50,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .summary-strip {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
   background: #fff; border: 1px solid var(--line); border-radius: 9px;
-  margin-bottom: 18px; overflow: hidden;
+  margin-bottom: 12px; overflow: hidden;
 }
-.summary-strip > div { padding: 12px 17px; border-right: 1px solid #edf1f5; }
+.summary-strip > div { padding: 7px 12px; border-right: 1px solid #edf1f5; }
 .summary-strip > div:last-child { border-right: 0; }
-.summary-label { display: block; color: var(--muted); font-size: 11px; }
-.summary-strip strong { display: block; margin-top: 5px; font-size: 20px; font-weight: 720; font-variant-numeric: tabular-nums; }
+.summary-label { display: block; color: var(--muted); font-size: 10px; line-height: 1.2; }
+.summary-strip strong { display: block; margin-top: 2px; font-size: 16px; line-height: 1.2; font-weight: 720; font-variant-numeric: tabular-nums; }
 .report-panel { background: white; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 3px 12px #152b4508; }
 .report-toolbar {
   display: flex; align-items: center; justify-content: space-between; gap: 18px;
@@ -137,7 +137,7 @@ td.empty-state { position: static; text-align: center; padding: 44px 20px; color
   .period-control { gap: 5px; padding: 5px; }
   .period-control label { width: auto; }
   input[type=month] { min-width: 135px; }
-  .summary-strip strong { font-size: 18px; }
+  .summary-strip strong { font-size: 15px; }
   .toolbar-controls { width: 100%; }
   input[type=search] { flex: 1; min-width: 120px; }
 }
@@ -273,8 +273,8 @@ td.cell-note-enabled:hover .cell-note-marker, td.cell-note-enabled:focus-within 
 .cell-note-dialog::backdrop { background:#17203366; }
 .cell-note-form { display:grid; gap:12px; padding:22px; }
 .cell-note-form h3 { margin:0; color:#1d2b40; }
-.cell-note-form label { font-size:12px; font-weight:700; color:#43536a; }
 .cell-note-meta { margin:0; color:#64748b; font-size:11px; }
+.cell-note-form label { font-size:12px; font-weight:700; color:#43536a; }
 .cell-note-form textarea { width:100%; min-height:130px; resize:vertical; box-sizing:border-box; padding:11px; border:1px solid #cbd5e1; border-radius:7px; font:inherit; font-size:13px; color:#1e293b; }
 .cell-note-error { min-height:16px; margin:0; color:#b42318; font-size:11px; }
 .cell-note-actions { display:flex; justify-content:flex-end; gap:8px; }
