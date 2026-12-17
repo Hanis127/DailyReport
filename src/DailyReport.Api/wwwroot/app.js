@@ -272,7 +272,10 @@ async function saveManualEntry() {
     if(response.status===409&&result.current){activeManualEntry=result.current;manualEntries.set(key,result.current);for(const [field,input] of Object.entries(manualInputs))input.value=result.current[field]??"";manualMeta.textContent=`Changed by ${result.current.updatedBy} · revision ${result.current.revision}`;manualError.textContent="Another user saved this entry first. The latest values are now loaded; review them and save again if needed.";return;}
     if(!response.ok)throw new Error(result.error||result.detail||`Save failed (${response.status}).`);
     manualEntries.set(key,result); activeManualEntry=result; manualDialog.close();
-    if(selectedSheet===`day:${date}`)renderRows();
+    // Recalculate the summary and redraw whichever sheet is currently open.
+    // Monthly totals and division subtotals are derived from manualEntries.
+    updateSummary();
+    renderRows();
     setStatus(`Manual entry for 100% Check on ${date} saved in the DailyReport database.`);
   } catch(error){manualError.textContent=error.message||"Could not save manual entry.";}
   finally{manualSaveButton.disabled=false;}
