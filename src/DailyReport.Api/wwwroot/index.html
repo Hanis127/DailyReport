@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>DailyReport | Production report</title>
-  <link rel="stylesheet" href="/styles.css?v=20261217-1">
+  <link rel="stylesheet" href="/styles.css?v=20261217-2">
   <script src="/app.js?v=20261215-5" defer></script>
 </head>
 <body>
@@ -16,20 +16,6 @@
   </header>
 
   <main class="page">
-    <section class="page-heading">
-      <div>
-        <h2 id="page-title" data-i18n>Daily production report</h2>
-        <p class="muted" data-i18n>Excel-inspired monthly report · MES remains read-only; manual entries are stored separately.</p>
-      </div>
-      <div class="period-control">
-        <button id="previous-month" class="button-secondary month-step" type="button" aria-label="Previous month">‹</button>
-        <label for="report-month" data-i18n>Month</label>
-        <input id="report-month" type="month" min="2015-01">
-        <button id="next-month" class="button-secondary month-step" type="button" aria-label="Next month">›</button>
-        <button id="load-report" type="button" data-i18n>Load report</button>
-      </div>
-    </section>
-
     <section class="summary-strip" aria-label="Monthly totals" data-i18n-aria-label>
       <div><span class="summary-label">MES OK pcs.</span><strong id="total-output">—</strong></div>
       <div><span class="summary-label">Scrap</span><strong id="total-rejected">—</strong></div>
@@ -46,6 +32,13 @@
         <div class="toolbar-controls">
           <button id="export-sheet" class="button-secondary" type="button" disabled data-i18n>Export sheet CSV</button>
           <button id="export-source" class="button-secondary" type="button" disabled data-i18n>Download Excel</button>
+          <div class="period-control">
+            <button id="previous-month" class="button-secondary month-step" type="button" aria-label="Previous month">‹</button>
+            <label for="report-month" data-i18n>Month</label>
+            <input id="report-month" type="month" min="2015-01">
+            <button id="next-month" class="button-secondary month-step" type="button" aria-label="Next month">›</button>
+            <button id="load-report" type="button" data-i18n>Load report</button>
+          </div>
           <label for="workplace-search" data-i18n>Find workplace</label>
           <input id="workplace-search" type="search" placeholder="Workplace…" data-i18n-placeholder autocomplete="off">
           <button id="refresh-report" class="button-secondary" type="button" disabled data-i18n>Refresh</button>
@@ -112,6 +105,6 @@
       </form>
     </dialog>
   </main>
-  <footer class="app-footer" data-i18n>DailyReport · Internal application prototype</footer>
+  <footer class="app-footer"><span data-i18n>DailyReport · Internal application prototype</span><span class="app-footer-description" data-i18n>Excel-inspired monthly report · MES remains read-only; manual entries are stored separately.</span></footer>
 </body>
 </html>
