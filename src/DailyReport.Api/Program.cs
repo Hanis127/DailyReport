@@ -6,14 +6,21 @@ using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var allowedAdGroup = builder.Configuration["DailyReportAuthorization:AllowedAdGroup"];
+if (string.IsNullOrWhiteSpace(allowedAdGroup))
+{
+    throw new InvalidOperationException(
+        "DailyReportAuthorization:AllowedAdGroup must be configured with the allowed AD group (DOMAIN\\GroupName).");
+}
+
 builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(IISDefaults.AuthenticationScheme);
 builder.Services.AddAuthorization(options =>
 {
-    // All API endpoints require the Windows identity supplied by IIS.
-    // Health endpoints explicitly opt out below.
+    // Every API endpoint requires an authenticated Windows identity in the allowed AD group.
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
+        .RequireRole(allowedAdGroup)
         .Build();
 });
 builder.Services.AddHealthChecks()
@@ -29,6 +36,26 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseAuthentication();
+
+// Static files bypass endpoint authorization, so apply the same AD-group gate
+// before serving the UI, JavaScript, CSS, exports, or API endpoints.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated != true)
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return;
+    }
+
+    if (!context.User.IsInRole(allowedAdGroup))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+
+    await next();
+});
+
 app.UseAuthorization();
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
